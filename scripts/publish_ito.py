@@ -1,0 +1,59 @@
+"""Run the ITO scraper and publish its CSV to the repository's origin."""
+
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+
+def git(directory, *args):
+    return subprocess.run(
+        ["git", "-C", str(directory), *args], check=True, text=True,
+        stdout=subprocess.PIPE,
+    ).stdout.strip()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--branch", help="branch to publish to (default: origin's default branch)")
+    parser.add_argument("--manual-captcha", action="store_true", help="enter CAPTCHA digits interactively")
+    args = parser.parse_args()
+
+    scripts = Path(__file__).resolve().parent
+    source = scripts.parent
+    filename = "ito-websites.csv"
+
+    try:
+        fetch_url = git(source, "remote", "get-url", "origin")
+        push_url = git(source, "remote", "get-url", "--push", "origin")
+        with TemporaryDirectory(prefix="publish-ito-") as directory:
+            workspace = Path(directory)
+            checkout = workspace / "checkout"
+            clone_options = ["--branch", args.branch] if args.branch else []
+            git(source, "clone", "--depth", "1", *clone_options, "--", fetch_url, str(checkout))
+            branch_ref = git(checkout, "symbolic-ref", "HEAD")
+
+            output = workspace / filename
+            scraper_options = ["--manual-captcha"] if args.manual_captcha else []
+            subprocess.run(
+                [sys.executable, str(scripts / "scrape_ito.py"), "--output", str(output), *scraper_options],
+                check=True,
+            )
+            output.replace(checkout / filename)
+            git(checkout, "add", "--", filename)
+            if not git(checkout, "diff", "--cached", "--name-only", "--", filename):
+                print(f"{filename} is unchanged on {branch_ref.removeprefix('refs/heads/')}.")
+                return
+
+            git(checkout, "commit", "-m", "Update ITO website list", "--", filename)
+            git(checkout, "push", "--", push_url, f"HEAD:{branch_ref}")
+            print(f"Published {filename} to {branch_ref.removeprefix('refs/heads/')}.")
+    except subprocess.CalledProcessError as error:
+        parser.exit(1, f"Publishing stopped: {error.cmd[0]} exited with status {error.returncode}.\n")
+    except OSError as error:
+        parser.exit(1, f"Publishing stopped: {error}\n")
+
+
+if __name__ == "__main__":
+    main()
