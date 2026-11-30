@@ -7,11 +7,13 @@ import os
 import shutil
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 import sys
 from operator import itemgetter
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from time import monotonic
+from time import monotonic, sleep, time
 from urllib.parse import urljoin
 
 import cv2
@@ -31,7 +33,33 @@ SEARCH_URL = "https://eservices.ito.gov.ir/page/iplistsearch"
 FIELDS = ("WebsiteURL", "IP", "IPNetwork", "ApproveDate", "LastTaskDate")
 TIMEOUT = 30
 MAX_CAPTCHA_ATTEMPTS = 5
+MAX_RATE_LIMIT_RETRIES = 3
 _OCR_POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix="ito-ocr")
+
+
+def request_with_rate_limit(request, url, **kwargs):
+    for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
+        response = request(url, **kwargs)
+        if response.status_code != 429 or attempt == MAX_RATE_LIMIT_RETRIES:
+            response.raise_for_status()
+            return response
+
+        delay = 30 * 2**attempt
+        retry_after = response.headers.get("Retry-After", "").strip()
+        try:
+            if retry_after.isascii() and retry_after.isdecimal():
+                delay = max(delay, int(retry_after))
+            elif retry_after:
+                retry_time = parsedate_to_datetime(retry_after)
+                if retry_time.tzinfo is None:
+                    retry_time = retry_time.replace(tzinfo=timezone.utc)
+                delay = max(delay, retry_time.timestamp() - time())
+        except (ValueError, OverflowError):
+            pass
+
+        response.close()
+        print(f"ITO rate limited the request. Retrying in {delay:.0f}s.", file=sys.stderr, flush=True)
+        sleep(delay)
 
 
 class InvalidCaptchaError(ValueError):
@@ -371,8 +399,7 @@ def scrape(session, website, subnet, challenge_path, page_size=100,
            manual_captcha=False, rejected_captcha_dir=None):
     started = monotonic()
     print("Opening ITO search form...", file=sys.stderr, flush=True)
-    response = session.get(SEARCH_URL, timeout=TIMEOUT)
-    response.raise_for_status()
+    response = request_with_rate_limit(session.get, SEARCH_URL, timeout=TIMEOUT)
     html = BeautifulSoup(response.content, "html.parser", parse_only=SoupStrainer("form"))
     form = html.select_one("form:has(#searchBox)")
     token = form.select_one('input[name="__RequestVerificationToken"]') if form else None
@@ -392,10 +419,10 @@ def scrape(session, website, subnet, challenge_path, page_size=100,
         retry = f", attempt {failures + 1}/{MAX_CAPTCHA_ATTEMPTS}" if failures else ""
         print(f"Requesting page {position}{retry}.",
               file=sys.stderr, flush=True)
-        challenge = session.get(
+        challenge = request_with_rate_limit(
+            session.get,
             captcha_url, timeout=TIMEOUT, headers={"Cache-Control": "no-cache"}
         )
-        challenge.raise_for_status()
         challenge_path.write_bytes(challenge.content)
         try:
             code = read_captcha(challenge_path, manual_captcha)
@@ -408,7 +435,8 @@ def scrape(session, website, subnet, challenge_path, page_size=100,
             captcha_url = urljoin(response.url, f"/Captcha/CaptchaImage/{page % 11}")
             continue
 
-        result = session.post(
+        result = request_with_rate_limit(
+            session.post,
             endpoint,
             data={
                 "__RequestVerificationToken": token["value"],
@@ -423,7 +451,6 @@ def scrape(session, website, subnet, challenge_path, page_size=100,
             headers={"X-Requested-With": "XMLHttpRequest", "Referer": response.url},
             timeout=TIMEOUT,
         )
-        result.raise_for_status()
         payload = result.json()
         if not isinstance(payload, dict):
             raise ValueError("ITO returned an invalid response.")

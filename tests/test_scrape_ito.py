@@ -8,10 +8,36 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
+from requests import HTTPError
+
 from scripts import scrape_ito as ito
 
 
 class ItoTests(unittest.TestCase):
+    def test_rate_limit_respects_retry_after_and_repeats_same_request(self):
+        limited = Mock(status_code=429, headers={"Retry-After": "90"})
+        success = Mock(status_code=200)
+        request = Mock(side_effect=[limited, success])
+
+        with patch.object(ito, "sleep") as sleep:
+            response = ito.request_with_rate_limit(request, "https://example.test", data={"Page": 2})
+
+        self.assertIs(response, success)
+        self.assertEqual(request.call_args_list[0], request.call_args_list[1])
+        sleep.assert_called_once_with(90)
+        limited.close.assert_called_once()
+
+    def test_rate_limit_backs_off_and_stops_after_three_retries(self):
+        limited = Mock(status_code=429, headers={})
+        limited.raise_for_status.side_effect = HTTPError("429")
+        request = Mock(return_value=limited)
+
+        with patch.object(ito, "sleep") as sleep, self.assertRaises(HTTPError):
+            ito.request_with_rate_limit(request, "https://example.test")
+
+        self.assertEqual(request.call_count, 4)
+        self.assertEqual([call.args[0] for call in sleep.call_args_list], [30, 60, 120])
+
     def run_scrape(self, payloads, rejected_captcha_dir=None, ocr_results=None):
         form = Mock(content=b'<form action="/search"><input id="searchBox"><input name="__RequestVerificationToken" value="token"><img id="imgcpatcha" src="/captcha"></form>', url=ito.SEARCH_URL)
         session = Mock()
