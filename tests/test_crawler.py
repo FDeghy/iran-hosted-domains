@@ -4,6 +4,7 @@ import sys
 import unittest
 import zipfile
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -14,6 +15,24 @@ import utils
 
 
 class CrawlerTests(unittest.TestCase):
+    def test_ito_reads_the_scraper_csv(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "ito-websites.csv"
+            path.write_text(
+                "WebsiteURL,IP,IPNetwork,ApproveDate,LastTaskDate\n"
+                "https://www.example.ir/path,192.0.2.1,192.0.2.0/24,,\n"
+                ",192.0.2.2,192.0.2.0/24,,\n",
+                encoding="utf-8-sig",
+            )
+            with patch.object(get_domians.consts, "ito_websites_path", path):
+                self.assertEqual(get_domians.ito_websites(), {"https://www.example.ir/path"})
+
+    def test_ito_warns_when_the_first_export_has_not_been_published(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "ito-websites.csv"
+            with patch.object(get_domians.consts, "ito_websites_path", path), self.assertLogs():
+                self.assertEqual(get_domians.ito_websites(), set())
+
     @patch("get_domians.requests.get")
     def test_enamad_handles_quoted_fields_and_short_rows(self, get):
         get.return_value = Mock(
@@ -31,7 +50,7 @@ class CrawlerTests(unittest.TestCase):
                 get_domians,
                 v2fly=Mock(return_value=rules),
                 ads=Mock(return_value=[]),
-                g2b_ito_gov=Mock(return_value=[]),
+                ito_websites=Mock(return_value=[]),
                 enamad=Mock(return_value=[]),
                 iwmf=Mock(return_value=[]),
                 adsl_tci=Mock(return_value=[]),

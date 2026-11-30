@@ -50,7 +50,7 @@ def main() -> None:
     v2fly = get_domians.v2fly()
     ad_domains = get_domians.ads()
     suffix_domains = collect_and_clean_domains(
-        get_domians.g2b_ito_gov(),
+        get_domians.ito_websites(),
         get_domians.enamad(),
         get_domians.iwmf(),
         get_domians.adsl_tci(),

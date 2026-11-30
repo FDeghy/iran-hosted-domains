@@ -56,7 +56,7 @@ Also, for each file there is a `.sha256` file that contains sha256 hash of that 
 ## Sources & Acknowledgements
 
 -   Iran Domains:
-    -   [ITO GOV](https://eservices.ito.gov.ir/page/iplist) - [Mirror](https://github.com/bootmortis/ito-gov-mirror)
+    -   [ITO GOV](https://eservices.ito.gov.ir/page/iplist) — the crawler reads `ito-websites.csv` from the repository root after the ITO publisher commits it. Until the first export is published, the crawler logs a warning and continues with the other sources.
     -   [Enamad](https://enamad.ir/DomainListForMIMT) - [Mirror](https://github.com/bootmortis/enamad-mirror)
     -   [ADSL TCI](https://adsl.tci.ir/panel/sites)
     -   [V2fly Domain List Community](https://github.com/v2fly/domain-list-community) (MIT License)

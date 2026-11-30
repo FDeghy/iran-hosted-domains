@@ -1,7 +1,5 @@
 from pathlib import Path
 
-# https://eservices.ito.gov.ir/page/iplist
-g2b_gov_url = "https://raw.githubusercontent.com/bootmortis/ito-gov-mirror/main/out/domains.csv"
 ads_url = "https://raw.githubusercontent.com/nimasaj/uBOPa/master/uBOPa_Pihole.txt"
 v2fly_archive_url = "https://github.com/v2fly/domain-list-community/archive/refs/heads/master.zip"
 # https://enamad.ir/DomainListForMIMT
@@ -10,6 +8,7 @@ enamad_url = "https://raw.githubusercontent.com/bootmortis/enamad-mirror/main/ou
 iwmf_url = "https://raw.githubusercontent.com/Chocolate4U/iwmf.ir-Mirror/main/data/iwmf.csv"
 
 # input files
+ito_websites_path = Path(__file__).resolve().parents[1] / "ito-websites.csv"
 adsl_tci_file_path = "src/data/adsl_tci.txt"
 IRAN_TLDS = tuple(Path(__file__).with_name("data").joinpath("tld_ir.txt").read_text(encoding="utf-8").split())
 

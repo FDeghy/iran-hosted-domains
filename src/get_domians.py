@@ -1,5 +1,6 @@
 import csv
 import io
+import logging
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
@@ -33,8 +34,17 @@ def csv_domains(url: str, column: int) -> set[str]:
     return {row[column].strip() for row in rows if len(row) > column and row[column].strip()}
 
 
-def g2b_ito_gov() -> set[str]:
-    return csv_domains(consts.g2b_gov_url, 0)
+def ito_websites() -> set[str]:
+    path = consts.ito_websites_path
+    try:
+        with path.open(encoding="utf-8-sig", newline="") as source:
+            rows = csv.DictReader(source)
+            if "WebsiteURL" not in (rows.fieldnames or []):
+                raise ValueError(f"{path.name} is missing the WebsiteURL column")
+            return {url for row in rows if (url := (row["WebsiteURL"] or "").strip())}
+    except FileNotFoundError:
+        logging.warning("%s is missing. Continuing without ITO domains.", path.name)
+        return set()
 
 
 def enamad() -> set[str]:

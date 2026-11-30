@@ -55,7 +55,7 @@
 ## منابع و گرامیداشت
 
 - دامنه‌های ایران:
-  - [سازمان فناوری اطلاعات ایران](https://eservices.ito.gov.ir/page/iplist) - [Mirror](https://github.com/bootmortis/ito-gov-mirror)
+  - [سازمان فناوری اطلاعات ایران](https://eservices.ito.gov.ir/page/iplist) — داده‌ها از فایل `ito-websites.csv` در ریشهٔ مخزن خوانده می‌شوند. تا زمان انتشار نخستین فایل، خزنده با ثبت هشدار از سایر منابع استفاده می‌کند.
   - [اینماد](https://enamad.ir/DomainListForMIMT) - [Mirror](https://github.com/bootmortis/enamad-mirror)
   - [سامانه مدیریت اینترنت مشتریان شرکت مخابرات ایران](https://adsl.tci.ir/panel/sites)
   - مخزن [V2fly Domain List Community](https://github.com/v2fly/domain-list-community) (لایسنس MIT)
