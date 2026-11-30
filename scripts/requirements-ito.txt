@@ -6,6 +6,9 @@
 #   .ito-venv/bin/python -m pip install --no-deps pytesseract==0.3.13
 #   .ito-venv/bin/python scripts/scrape_ito.py --help
 # The pip pins below are for standard CPython builds (including python.org Windows).
+# A matching Tesseract 5 shared library is reused when available; CLI-only
+# installations remain supported. Keep ito_ocr.py, ito_templates.py and the
+# bundled ito-digit-templates.npz beside scrape_ito.py.
 -r ../requirements.txt
 opencv-python==4.13.0.92
 numpy==2.2.0

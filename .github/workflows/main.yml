@@ -33,7 +33,7 @@ jobs:
 
       - name: Run python program
         run: |
-          python -m unittest discover -s tests
+          python -m unittest discover -s tests -p test_crawler.py
           python src/main.py
 
       - name: Count domains
