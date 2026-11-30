@@ -1,3 +1,11 @@
+# On a fully updated MSYS2 installation, use the UCRT64 shell to install
+# NumPy and OpenCV built for the same MinGW Python:
+#   pacman -S --needed mingw-w64-ucrt-x86_64-{python-numpy,python-opencv,python-pip,python-pillow,python-packaging,python-requests,python-beautifulsoup4,tesseract-ocr,tesseract-data-eng}
+# Then install the pure-Python Tesseract wrapper in a venv that sees those packages:
+#   python -m venv --system-site-packages .ito-venv
+#   .ito-venv/bin/python -m pip install --no-deps pytesseract==0.3.13
+#   .ito-venv/bin/python scripts/scrape_ito.py --help
+# The pip pins below are for standard CPython builds (including python.org Windows).
 -r ../requirements.txt
 opencv-python==4.13.0.92
 numpy==2.2.0
