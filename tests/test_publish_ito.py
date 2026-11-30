@@ -1,6 +1,8 @@
 import subprocess
+import io
 import sys
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -17,6 +19,7 @@ class PublisherTests(unittest.TestCase):
             pushed_files = []
 
             def scrape(command, *, check):
+                self.assertEqual(command[command.index("--workers") + 1], "8")
                 Path(command[command.index("--output") + 1]).write_text(csv, encoding="utf-8")
 
             def git(checkout, command, *args):
@@ -38,7 +41,7 @@ class PublisherTests(unittest.TestCase):
                 patch.object(publish_ito, "__file__", str(repo / "scripts" / "publish_ito.py")),
                 patch.object(publish_ito, "git", side_effect=git),
                 patch.object(publish_ito.subprocess, "run", side_effect=scrape) as run,
-                patch.object(sys, "argv", ["publish_ito.py", "--branch", "main"]),
+                patch.object(sys, "argv", ["publish_ito.py", "--branch", "main", "--workers", "8"]),
             ):
                 with self.assertRaises(SystemExit) as failure:
                     publish_ito.main()
@@ -73,3 +76,39 @@ class PublisherTests(unittest.TestCase):
 
             git.assert_not_called()
             self.assertEqual(saved_csv.read_bytes(), b"previous export")
+
+    def test_worker_count_and_manual_flag_are_forwarded_to_scraper(self):
+        cases = [([], "8", False), (["--workers", "3"], "3", False),
+                 (["--workers", "8", "--manual-captcha"], "8", True)]
+        for options, workers, manual in cases:
+            with self.subTest(options=options), TemporaryDirectory() as directory:
+                with (
+                    patch.object(publish_ito, "__file__", str(Path(directory) / "scripts" / "publish_ito.py")),
+                    patch.object(publish_ito, "git") as git,
+                    patch.object(publish_ito.subprocess, "run",
+                                 side_effect=subprocess.CalledProcessError(1, ["scraper"])) as run,
+                    patch.object(sys, "argv", ["publish_ito.py", *options]),
+                    redirect_stderr(io.StringIO()),
+                ):
+                    with self.assertRaises(SystemExit) as failure:
+                        publish_ito.main()
+                self.assertEqual(failure.exception.code, 1)
+                command = run.call_args.args[0]
+                self.assertEqual(command[command.index("--workers") + 1], workers)
+                self.assertEqual("--manual-captcha" in command, manual)
+                git.assert_not_called()
+
+    def test_invalid_worker_count_stops_before_scraping_or_git(self):
+        for workers in ("0", "-1", "bad"):
+            with (
+                self.subTest(workers=workers),
+                patch.object(sys, "argv", ["publish_ito.py", "--workers", workers]),
+                patch.object(publish_ito.subprocess, "run") as run,
+                patch.object(publish_ito, "git") as git,
+                redirect_stderr(io.StringIO()),
+            ):
+                with self.assertRaises(SystemExit) as failure:
+                    publish_ito.main()
+                self.assertEqual(failure.exception.code, 2)
+                run.assert_not_called()
+                git.assert_not_called()

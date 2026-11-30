@@ -4,6 +4,8 @@
 `output/ito-websites.csv` before starting Git operations. Git ignores this local
 copy, so it remains available after a failure and does not interfere with
 `git pull`.
+Set its scraper concurrency with
+`python scripts/publish_ito.py --branch main --workers 8` (eight is the default).
 If the Git step fails, fix the error and retry with
 `python scripts/publish_ito.py --branch main --publish-only`.
 The retry uses the saved file. A failed scrape leaves the previous CSV intact.

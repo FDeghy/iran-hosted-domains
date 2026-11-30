@@ -18,9 +18,13 @@ def git(directory, *args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--branch", help="branch to publish to (default: origin's default branch)")
+    parser.add_argument("--workers", type=int, default=8,
+                        help="Concurrent scraper sessions (default: 8; unused with --publish-only)")
     parser.add_argument("--manual-captcha", action="store_true", help="enter CAPTCHA digits interactively")
     parser.add_argument("--publish-only", action="store_true", help="publish the saved CSV without scraping")
     args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
     if args.publish_only and args.manual_captcha:
         parser.error("--publish-only cannot be combined with --manual-captcha")
 
@@ -38,7 +42,9 @@ def main():
             saved_csv.parent.mkdir(exist_ok=True)
             with TemporaryDirectory(prefix="ito-export-", dir=saved_csv.parent) as directory:
                 output = Path(directory) / filename
-                scraper_options = ["--manual-captcha"] if args.manual_captcha else []
+                scraper_options = ["--workers", str(args.workers)]
+                if args.manual_captcha:
+                    scraper_options.append("--manual-captcha")
                 subprocess.run(
                     [sys.executable, str(scripts / "scrape_ito.py"), "--output", str(output), *scraper_options],
                     check=True,
