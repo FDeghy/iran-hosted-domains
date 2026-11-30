@@ -10,8 +10,17 @@ The retry uses the saved file. A failed scrape leaves the previous CSV intact.
 
 ```powershell
 python -m pip install -r scripts/requirements-ito.txt
-python scripts/scrape_ito.py -o ito-export.csv
+python scripts/scrape_ito.py --workers 8 -o ito-export.csv
 ```
+
+Page loading defaults to eight workers. Page 1 discovers the total; subsequent
+pages load concurrently. Every page opens a fresh session and obtains its own
+form token, cookies and CAPTCHA. At most eight page sessions are active at once.
+Only a bounded window of pages is queued, and CSV rows are emitted in page order.
+On failure, pending work is cancelled and open sessions are closed. Existing
+rate-limit backoff is preserved and can be interrupted when the export stops.
+Use `--workers 1` for sequential loading. Manual CAPTCHA entry automatically runs
+sequentially in the calling thread, with a fresh session for each page.
 
 Tesseract and its English language data must be installed. The scraper reuses
 three independent native Tesseract engines when a compatible shared library is

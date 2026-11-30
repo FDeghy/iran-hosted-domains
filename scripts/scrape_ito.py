@@ -5,14 +5,17 @@ import csv
 import json
 import os
 import shutil
-from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from collections import Counter, deque
+from concurrent.futures import CancelledError, ThreadPoolExecutor
+from contextlib import closing
+from dataclasses import dataclass
 from datetime import timezone
 from email.utils import parsedate_to_datetime
 import sys
 from operator import itemgetter
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event, Lock
 from time import monotonic, sleep, time
 from urllib.parse import urljoin
 
@@ -35,10 +38,23 @@ TIMEOUT = 30
 MAX_CAPTCHA_ATTEMPTS = 5
 MAX_RATE_LIMIT_RETRIES = 3
 _OCR_POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix="ito-ocr")
+_LOG_LOCK = Lock()
+_REQUIRED_FIELDS = frozenset(FIELDS)
 
 
-def request_with_rate_limit(request, url, **kwargs):
+def log(message):
+    with _LOG_LOCK:
+        print(message, file=sys.stderr, flush=True)
+
+
+def _check_cancelled(stop_event):
+    if stop_event is not None and stop_event.is_set():
+        raise CancelledError("ITO export stopped")
+
+
+def request_with_rate_limit(request, url, *, stop_event=None, **kwargs):
     for attempt in range(MAX_RATE_LIMIT_RETRIES + 1):
+        _check_cancelled(stop_event)
         response = request(url, **kwargs)
         if response.status_code != 429 or attempt == MAX_RATE_LIMIT_RETRIES:
             response.raise_for_status()
@@ -58,8 +74,11 @@ def request_with_rate_limit(request, url, **kwargs):
             pass
 
         response.close()
-        print(f"ITO rate limited the request. Retrying in {delay:.0f}s.", file=sys.stderr, flush=True)
-        sleep(delay)
+        log(f"ITO rate limited the request. Retrying in {delay:.0f}s.")
+        if stop_event is None:
+            sleep(delay)
+        elif stop_event.wait(delay):
+            raise CancelledError("ITO export stopped during rate-limit backoff")
 
 
 class InvalidCaptchaError(ValueError):
@@ -388,18 +407,25 @@ def report_captcha_failure(challenge_path, directory, *, page, attempt, code,
         diagnostic += f"; image saved to {saved}"
     exhausted = attempt >= MAX_CAPTCHA_ATTEMPTS
     diagnostic += "; attempt limit reached" if exhausted else "; retrying with a fresh CAPTCHA"
-    print(diagnostic, file=sys.stderr)
+    log(diagnostic)
     if exhausted:
         raise ValueError(
             f"CAPTCHA failed on page {page} after {MAX_CAPTCHA_ATTEMPTS} attempts "
             f"({source}): {message}")
 
 
-def scrape(session, website, subnet, challenge_path, page_size=100,
-           manual_captcha=False, rejected_captcha_dir=None):
-    started = monotonic()
-    print("Opening ITO search form...", file=sys.stderr, flush=True)
-    response = request_with_rate_limit(session.get, SEARCH_URL, timeout=TIMEOUT)
+@dataclass(frozen=True)
+class _SearchForm:
+    url: str
+    endpoint: str
+    token: str
+    captcha_url: str
+
+
+def _open_search(session, page=1, stop_event=None):
+    log(f"Opening ITO search form for page {page}...")
+    response = request_with_rate_limit(session.get, SEARCH_URL, timeout=TIMEOUT,
+                                       stop_event=stop_event)
     html = BeautifulSoup(response.content, "html.parser", parse_only=SoupStrainer("form"))
     form = html.select_one("form:has(#searchBox)")
     token = form.select_one('input[name="__RequestVerificationToken"]') if form else None
@@ -407,22 +433,24 @@ def scrape(session, website, subnet, challenge_path, page_size=100,
     if not (form and form.get("action") and token and token.get("value")
             and image and image.get("src")):
         raise ValueError("ITO search form is missing expected fields.")
+    return _SearchForm(response.url, urljoin(response.url, form["action"]),
+                       token["value"], urljoin(response.url, image["src"]))
 
-    endpoint = urljoin(response.url, form["action"])
-    captcha_url = urljoin(response.url, image["src"])
-    page = 1
+
+def _fetch_page(session, form, website, subnet, challenge_path, page, page_size,
+                manual_captcha=False, rejected_captcha_dir=None, expected_total=None,
+                stop_event=None, captcha_url=None):
+    captcha_url = captcha_url or form.captcha_url
     failures = 0
-    expected_total = None
-    required_fields = frozenset(FIELDS)
     while True:
-        position = str(page) if expected_total is None else f"{page}/{pages}"
+        _check_cancelled(stop_event)
+        position = str(page) if expected_total is None else (
+            f"{page}/{(expected_total + page_size - 1) // page_size}")
         retry = f", attempt {failures + 1}/{MAX_CAPTCHA_ATTEMPTS}" if failures else ""
-        print(f"Requesting page {position}{retry}.",
-              file=sys.stderr, flush=True)
+        log(f"Requesting page {position}{retry}.")
         challenge = request_with_rate_limit(
-            session.get,
-            captcha_url, timeout=TIMEOUT, headers={"Cache-Control": "no-cache"}
-        )
+            session.get, captcha_url, timeout=TIMEOUT,
+            headers={"Cache-Control": "no-cache"}, stop_event=stop_event)
         challenge_path.write_bytes(challenge.content)
         try:
             code = read_captcha(challenge_path, manual_captcha)
@@ -432,64 +460,133 @@ def scrape(session, website, subnet, challenge_path, page_size=100,
                 challenge_path, rejected_captcha_dir, page=page, attempt=failures,
                 code=error.code, captcha_url=captcha_url, message=str(error),
                 source="manual" if manual_captcha else "ocr")
-            captcha_url = urljoin(response.url, f"/Captcha/CaptchaImage/{page % 11}")
+            captcha_url = urljoin(form.url, f"/Captcha/CaptchaImage/{page % 11}")
             continue
-
+        _check_cancelled(stop_event)
         result = request_with_rate_limit(
-            session.post,
-            endpoint,
+            session.post, form.endpoint,
             data={
-                "__RequestVerificationToken": token["value"],
-                "WebsiteURL": website,
-                "IPSubnet": subnet,
-                "CaptchaCode": code,
-                "Sort": "ApproveDate",
-                "SortDir": "DESC",
-                "Page": page,
-                "PageSize": page_size,
+                "__RequestVerificationToken": form.token,
+                "WebsiteURL": website, "IPSubnet": subnet, "CaptchaCode": code,
+                "Sort": "ApproveDate", "SortDir": "DESC",
+                "Page": page, "PageSize": page_size,
             },
-            headers={"X-Requested-With": "XMLHttpRequest", "Referer": response.url},
-            timeout=TIMEOUT,
-        )
+            headers={"X-Requested-With": "XMLHttpRequest", "Referer": form.url},
+            timeout=TIMEOUT, stop_event=stop_event)
         payload = result.json()
         if not isinstance(payload, dict):
             raise ValueError("ITO returned an invalid response.")
         if payload.get("Success") is False:
             failures += 1
-            message = payload.get("Message") or "ITO rejected the search."
             report_captcha_failure(
                 challenge_path, rejected_captcha_dir, page=page, attempt=failures,
-                code=code, captcha_url=captcha_url, message=message, source="server")
-        else:
-            data = payload["Data"]
-            rows = data["Result"]
-            total = int(data["TotalCount"])
-            if total < 0 or (expected_total is not None and total != expected_total):
-                raise ValueError(f"ITO returned an invalid or changed total on page {page}.")
-            if (not isinstance(rows, list)
-                    or any(not isinstance(row, dict) or not required_fields <= row.keys()
-                           for row in rows)):
-                raise ValueError(f"ITO returned invalid rows on page {page}.")
-            if page == 1:
-                pages = (total + page_size - 1) // page_size
-                print(f"ITO reports {total:,} matches across {pages:,} pages.", file=sys.stderr)
-            if len(rows) != min(page_size, max(0, total - (page - 1) * page_size)):
-                raise ValueError(f"ITO returned an unexpected row count on page {page}.")
-            expected_total = total
-            received = (page - 1) * page_size + len(rows)
-            if failures:
-                print(f"Page {page}: CAPTCHA accepted after {failures + 1} attempts.",
-                      file=sys.stderr)
-            print(f"Received {received:,}/{total:,} rows in {monotonic() - started:.1f}s.",
-                  file=sys.stderr, flush=True)
-            failures = 0
-            yield from rows
-            if page * page_size >= total:
-                return
-            page += 1
+                code=code, captcha_url=captcha_url,
+                message=payload.get("Message") or "ITO rejected the search.", source="server")
+            captcha_url = urljoin(form.url, f"/Captcha/CaptchaImage/{page % 11}")
+            continue
+        data = payload["Data"]
+        rows = data["Result"]
+        total = int(data["TotalCount"])
+        if total < 0 or (expected_total is not None and total != expected_total):
+            raise ValueError(f"ITO returned an invalid or changed total on page {page}.")
+        if (not isinstance(rows, list)
+                or any(not isinstance(row, dict) or not _REQUIRED_FIELDS <= row.keys()
+                       for row in rows)):
+            raise ValueError(f"ITO returned invalid rows on page {page}.")
+        if len(rows) != min(page_size, max(0, total - (page - 1) * page_size)):
+            raise ValueError(f"ITO returned an unexpected row count on page {page}.")
+        if failures:
+            log(f"Page {page}: CAPTCHA accepted after {failures + 1} attempts.")
+        return rows, total
 
-        # The browser refreshes the CAPTCHA from this endpoint after each POST.
-        captcha_url = urljoin(response.url, f"/Captcha/CaptchaImage/{page % 11}")
+
+def _progress(page, rows, total, page_size, started):
+    received = (page - 1) * page_size + len(rows)
+    log(f"Received {received:,}/{total:,} rows in {monotonic() - started:.1f}s.")
+
+
+def scrape(session, website, subnet, challenge_path, page_size=100,
+           manual_captcha=False, rejected_captcha_dir=None):
+    """Sequential API for callers that supply their own session."""
+    started = monotonic()
+    form = _open_search(session)
+    page, expected_total = 1, None
+    while True:
+        captcha_url = (form.captcha_url if page == 1 else
+                       urljoin(form.url, f"/Captcha/CaptchaImage/{page % 11}"))
+        rows, total = _fetch_page(
+            session, form, website, subnet, challenge_path, page, page_size,
+            manual_captcha, rejected_captcha_dir, expected_total, captcha_url=captcha_url)
+        if page == 1:
+            pages = (total + page_size - 1) // page_size
+            log(f"ITO reports {total:,} matches across {pages:,} pages.")
+        _progress(page, rows, total, page_size, started)
+        yield from rows
+        if page * page_size >= total:
+            return
+        expected_total = total
+        page += 1
+
+
+def scrape_pages(website, subnet, directory, page_size=100, workers=8,
+                  manual_captcha=False, rejected_captcha_dir=None):
+    """Load pages with fresh sessions and emit only a contiguous page prefix."""
+    if workers < 1 or page_size < 1:
+        raise ValueError("Workers and page size must be positive.")
+    if manual_captcha:
+        workers = 1
+        log("Manual CAPTCHA entry uses one page worker.")
+    directory = Path(directory)
+    started = monotonic()
+    stopped = Event()
+
+    def load(page, expected_total=None):
+        _check_cancelled(stopped)
+        # Session, token, cookie jar and image path belong to this page only.
+        with requests.Session() as session:
+            form = _open_search(session, page, stopped)
+            challenge_path = directory / f"captcha-page-{page:04d}.jpg"
+            return _fetch_page(
+                session, form, website, subnet, challenge_path, page, page_size,
+                manual_captcha, rejected_captcha_dir, expected_total, stopped)
+
+    # Discover the count before scheduling pages. Close this session before
+    # starting workers so eight workers never become nine live sessions.
+    rows, total = load(1)
+    pages = (total + page_size - 1) // page_size
+    log(f"ITO reports {total:,} matches across {pages:,} pages.")
+    _progress(1, rows, total, page_size, started)
+    yield from rows
+    if pages <= 1:
+        return
+    if workers == 1:
+        for page in range(2, pages + 1):
+            rows, _ = load(page, total)
+            _progress(page, rows, total, page_size, started)
+            yield from rows
+        return
+
+    pool = ThreadPoolExecutor(max_workers=min(workers, pages - 1), thread_name_prefix="ito-page")
+    pending = deque()
+    remaining = iter(range(2, pages + 1))
+    try:
+        # Bound both concurrent work and completed pages waiting for the CSV.
+        for _ in range(min(workers, pages - 1)):
+            page = next(remaining)
+            pending.append((page, pool.submit(load, page, total)))
+        while pending:
+            page, future = pending.popleft()
+            rows, _ = future.result()
+            next_page = next(remaining, None)
+            if next_page is not None:
+                pending.append((next_page, pool.submit(load, next_page, total)))
+            _progress(page, rows, total, page_size, started)
+            yield from rows
+    finally:
+        stopped.set()
+        for _, future in pending:
+            future.cancel()
+        pool.shutdown(wait=True, cancel_futures=True)
 
 
 def main():
@@ -502,22 +599,28 @@ def main():
     parser.add_argument("-o", "--output", type=Path, default=Path("ito-websites.csv"))
     parser.add_argument("--manual-captcha", action="store_true",
                         help="Enter CAPTCHA digits manually instead of running the solver")
+    parser.add_argument("--workers", type=int, default=8,
+                        help="Concurrent page sessions (default: 8; manual entry uses 1)")
     args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be at least 1")
     subnet = args.subnet.strip()
     website = args.website.strip() or ("" if subnet else "http")
 
     try:
         count = 0
-        with requests.Session() as session, TemporaryDirectory() as directory:
-            challenge_path = Path(directory) / "captcha.jpg"
+        with TemporaryDirectory() as directory:
             with args.output.open("x", encoding="utf-8-sig", newline="") as output:
                 writer = csv.writer(output)
                 writer.writerow(FIELDS)
                 select_fields = itemgetter(*FIELDS)
-                for row in scrape(session, website, subnet, challenge_path, args.page_size,
-                                  args.manual_captcha, args.output.with_suffix(".captchas")):
-                    writer.writerow(select_fields(row))
-                    count += 1
+                with closing(scrape_pages(
+                        website, subnet, directory, args.page_size, workers=args.workers,
+                        manual_captcha=args.manual_captcha,
+                        rejected_captcha_dir=args.output.with_suffix(".captchas"))) as pages:
+                    for row in pages:
+                        writer.writerow(select_fields(row))
+                        count += 1
     except (requests.RequestException, OSError, ValueError, KeyError, TypeError,
             AttributeError, EOFError, KeyboardInterrupt) as error:
         parser.exit(1, f"Export stopped after {count} rows: {error or 'interrupted'}\n")

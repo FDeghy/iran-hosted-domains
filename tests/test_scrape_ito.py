@@ -176,8 +176,9 @@ class ItoTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             output = Path(directory) / 'export.csv'
             args = ['scrape_ito.py', '-o', str(output)]
-            with patch.object(sys, 'argv', args), patch.object(ito, 'scrape', return_value=iter([row])):
+            with patch.object(sys, 'argv', args), patch.object(ito, 'scrape_pages', return_value=(item for item in [row])) as scrape:
                 ito.main()
+            self.assertEqual(scrape.call_args.kwargs['workers'], 8)
             with output.open(encoding='utf-8-sig', newline='') as stream:
                 self.assertEqual(list(csv.DictReader(stream)), [row])
             original = output.read_bytes()
@@ -185,6 +186,15 @@ class ItoTests(unittest.TestCase):
                 ito.main()
             self.assertEqual(error.exception.code, 1)
             self.assertEqual(output.read_bytes(), original)
+
+    def test_cli_rejects_invalid_worker_count_before_creating_output(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / 'export.csv'
+            with patch.object(sys, 'argv', ['scrape_ito.py', '--workers', '0', '-o', str(output)]):
+                with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as error:
+                    ito.main()
+            self.assertEqual(error.exception.code, 2)
+            self.assertFalse(output.exists())
 
     def test_changed_total_stops_export(self):
         row = dict.fromkeys(ito.FIELDS, '')
