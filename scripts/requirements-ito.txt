@@ -1,0 +1,4 @@
+-r ../requirements.txt
+opencv-python==4.13.0.92
+numpy==2.2.0
+pytesseract==0.3.13
