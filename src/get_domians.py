@@ -1,70 +1,116 @@
-import re
-from typing import Iterable
+import csv
+import io
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path, PurePosixPath
+from typing import NamedTuple
 
 import requests
 
 import constants as consts
-import utils
+from utils import domain_hostname
+
+REQUEST_TIMEOUT = (10, 60)
+V2FlyRule = tuple[str, str, frozenset[str]]
 
 
-def g2b_ito_gov() -> Iterable[str]:
-    resp = requests.get(consts.g2b_gov_url)
-    resp.raise_for_status()
-
-    domains = resp.text
-    domains = domains.splitlines()[1:]
-    domains = (domain.split(',')[0] for domain in domains)
-    return list(set(domains))
-
-def enamad() -> Iterable[str]:
-    resp = requests.get(consts.enamad_url)
-    resp.raise_for_status()
-
-    domains = resp.text
-    domains = domains.splitlines()[1:]
-    domains = (domain.split(',')[2] for domain in domains)
-    return list(set(domains))
-
-def iwmf() -> Iterable[str]:
-    resp = requests.get(consts.iwmf_url)
-    resp.raise_for_status()
-
-    domains = resp.text
-    domains = domains.splitlines()[1:]
-    domains = (domain.split(',')[1] for domain in domains)
-    return list(set(domains))
-
-def adsl_tci() -> Iterable[str]:
-    with open(consts.adsl_tci_file_path, "r") as file:
-        return (line.strip() for line in file.readlines())
+class V2FlyDomains(NamedTuple):
+    suffix_domains: set[str]
+    exact_domains: set[str]
+    excluded_domains: set[str]
 
 
-def ads() -> Iterable[str]:
-    resp = requests.get(consts.ads_url)
-    resp.raise_for_status()
+def fetch(url: str) -> bytes:
+    response = requests.get(url, timeout=REQUEST_TIMEOUT)
+    response.raise_for_status()
+    return response.content
 
-    ads = resp.text
-    ads = re.sub(r'(?m)^\s*#.*\n?', '', ads)
-    ads = ads.splitlines()
-    ads = (ad.strip() for ad in ads if ad.strip() != '')
-    ads = filter(utils.is_not_ip, ads)
-    ads = filter(utils.is_url, ads)
-    ads = filter(utils.letter_digit_hyphen, ads)
-    return sorted(ads)
 
-def v2fly(filename = "category-ir") -> Iterable[str]:
-    resp = requests.get(consts.v2fly_base_url + filename)
-    resp.raise_for_status()
+def csv_domains(url: str, column: int) -> set[str]:
+    source = io.StringIO(fetch(url).decode("utf-8-sig"), newline="")
+    rows = csv.reader(source)
+    next(rows, None)
+    return {row[column].strip() for row in rows if len(row) > column and row[column].strip()}
 
-    domains = []
-    for line in resp.text.splitlines():
-        line = re.sub(r'(?m)^\s*#.*\n?', '', line)
-        if line.startswith("include:"):
-            domains.extend(v2fly(line.split(":")[1]))
-        else:
-            domains.append(line)
-    
-    domains = (domain.strip() for domain in domains if domain.strip() != '')
-    domains = filter(utils.is_not_ip, domains)
-    domains = filter(utils.is_url, domains)
-    return sorted(domains)
+
+def g2b_ito_gov() -> set[str]:
+    return csv_domains(consts.g2b_gov_url, 0)
+
+
+def enamad() -> set[str]:
+    return csv_domains(consts.enamad_url, 2)
+
+
+def iwmf() -> set[str]:
+    return csv_domains(consts.iwmf_url, 1)
+
+
+def adsl_tci() -> list[str]:
+    return Path(consts.adsl_tci_file_path).read_text(encoding="utf-8-sig").splitlines()
+
+
+def ads() -> list[str]:
+    lines = fetch(consts.ads_url).decode("utf-8-sig").splitlines()
+    return sorted({domain for line in lines if (domain := domain_hostname(line.split("#", 1)[0]))})
+
+
+def parse_rules(text: str) -> Iterator[V2FlyRule]:
+    for line in text.splitlines():
+        fields = line.split("#", 1)[0].split()
+        if not fields:
+            continue
+        kind, separator, value = fields[0].partition(":")
+        if not separator:
+            kind, value = "domain", kind
+        if kind in {"domain", "full", "include"}:
+            attributes = frozenset(field[1:] for field in fields[1:] if field.startswith("@"))
+            yield kind, value, attributes
+
+
+def iranian_rules(files: dict[str, list[V2FlyRule]]) -> tuple[set[str], set[str], set[str]]:
+    pending = [("category-ir", frozenset(), frozenset())]
+    visited = set()
+    included_files = set()
+    suffix_domains = set()
+    exact_domains = set()
+
+    while pending:
+        name, required, forbidden = pending.pop()
+        state = (name, required, forbidden)
+        if state in visited or required & forbidden:
+            continue
+        visited.add(state)
+        included_files.add(name)
+
+        for kind, value, attributes in files[name]:
+            if kind == "include":
+                include_required = frozenset(tag for tag in attributes if not tag.startswith("-"))
+                include_forbidden = frozenset(tag[1:] for tag in attributes if tag.startswith("-"))
+                pending.append((value, required | include_required, forbidden | include_forbidden))
+            elif required <= attributes and not forbidden & attributes:
+                hostname = domain_hostname(value)
+                if hostname:
+                    target = exact_domains if kind == "full" else suffix_domains
+                    target.add(hostname)
+
+    return suffix_domains, exact_domains, included_files
+
+
+def v2fly() -> V2FlyDomains:
+    # Both sides of the filter come from the same revision.
+    with zipfile.ZipFile(io.BytesIO(fetch(consts.v2fly_archive_url))) as archive:
+        files = {}
+        for entry in archive.infolist():
+            path = PurePosixPath(entry.filename)
+            if not entry.is_dir() and len(path.parts) == 3 and path.parts[1] == "data":
+                files[path.name] = list(parse_rules(archive.read(entry).decode("utf-8-sig")))
+
+    suffix_domains, exact_domains, included_files = iranian_rules(files)
+    included_files.add("category-ads-ir")
+    excluded_domains = {
+        hostname
+        for name in files.keys() - included_files
+        for kind, value, _ in files[name]
+        if kind != "include" and (hostname := domain_hostname(value))
+    }
+    return V2FlyDomains(suffix_domains, exact_domains, excluded_domains)

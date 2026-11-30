@@ -617,7 +617,7 @@ custom_domains = {
         "ooklaserver.net",
     ],
     "remove_regex": [
-        r"^xn--",
+        r"^xn--(?!.*\.(?:ir|xn--mgba3a4f16a)$)",
     ],
 }
 

@@ -5,7 +5,7 @@ import constants as consts
 import utils
 
 
-def shadowrocket(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
+def shadowrocket(bypass_domains: Iterable[str], exact_domains: Iterable[str], ads_domains: Iterable[str]):
     config = (
         "#Shadowrocket\n"
         "[General]\n"
@@ -27,7 +27,8 @@ def shadowrocket(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
         "GEOIP,IR,DIRECT\n"
     )
     config += "\n".join(f"DOMAIN-SUFFIX,{domain},REJECT" for domain in ads_domains) + "\n"
-    config += "DOMAIN-SUFFIX,ir,DIRECT\n"
+    config += "".join(f"DOMAIN-SUFFIX,{tld},DIRECT\n" for tld in consts.IRAN_TLDS)
+    config += "".join(f"DOMAIN,{domain},DIRECT\n" for domain in exact_domains)
     config += "\n".join(f"DOMAIN-SUFFIX,{domain},DIRECT" for domain in bypass_domains) + "\n"
     config += (        
 
@@ -39,12 +40,21 @@ def shadowrocket(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
     utils.save_to_file(consts.shadowrocket_path, config)
 
 
-def qv2ray(bypass_domains: Iterable[str], proxied_domains: Iterable[str], ads_domains: Iterable[str]):
+def qv2ray(
+    bypass_domains: Iterable[str],
+    exact_domains: Iterable[str],
+    proxied_domains: Iterable[str],
+    ads_domains: Iterable[str],
+):
     schema = {
         "description": "Iran hosted domains",
         "domainStrategy": "AsIs",
         "domains": {
-            "direct": ["domain:ir"] + list(bypass_domains),
+            "direct": [
+                *(f"domain:{tld}" for tld in consts.IRAN_TLDS),
+                *(f"domain:{domain}" for domain in bypass_domains),
+                *(f"full:{domain}" for domain in exact_domains),
+            ],
             "proxy": list(proxied_domains),
             "block": ["geosite:category-ads-all"] + list(ads_domains),
         },
@@ -55,7 +65,7 @@ def qv2ray(bypass_domains: Iterable[str], proxied_domains: Iterable[str], ads_do
     utils.save_to_file(consts.qv2ray_schema_path, json.dumps(schema))
 
 
-def clash(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
+def clash(bypass_domains: Iterable[str], exact_domains: Iterable[str], ads_domains: Iterable[str]):
     text_config_other = yaml_config_other = text_config_ads = yaml_config_ads = (
         "# Clash\n"
         "# Wiki: https://dreamacro.github.io/clash/premium/rule-providers.html#rule-providers\n"
@@ -63,6 +73,8 @@ def clash(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
     
     text_config_other += "".join(f"+.{domain}\n" for domain in bypass_domains)
     yaml_config_other += "payload:\n" + "".join(f"  - '+.{domain}'\n" for domain in bypass_domains)
+    text_config_other += "".join(f"{domain}\n" for domain in exact_domains)
+    yaml_config_other += "".join(f"  - '{domain}'\n" for domain in exact_domains)
     text_config_ads += "".join(f"+.{domain}\n" for domain in ads_domains)
     yaml_config_ads += "payload:\n" + "".join(f"  - '+.{domain}'\n" for domain in ads_domains)
 
@@ -73,12 +85,13 @@ def clash(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
     utils.save_to_file(consts.clash_path_yaml_ads, yaml_config_ads)
 
 
-def surge(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
+def surge(bypass_domains: Iterable[str], exact_domains: Iterable[str], ads_domains: Iterable[str]):
     ruleset_config_other = ruleset_config_ads =  (
         "# Surge\n"
         "# Manual: https://manual.nssurge.com/rule/ruleset.html\n"
     )
     ruleset_config_other += "".join(f"DOMAIN-SUFFIX,{domain}\n" for domain in bypass_domains)    
+    ruleset_config_other += "".join(f"DOMAIN,{domain}\n" for domain in exact_domains)
     ruleset_config_ads += "".join(f"DOMAIN-SUFFIX,{domain}\n" for domain in ads_domains)        
 
 
@@ -87,6 +100,7 @@ def surge(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
         "# Manual: https://manual.nssurge.com/rule/domain-based.html\n"
     )    
     domainset_config_other += "".join(f".{domain}\n" for domain in bypass_domains)
+    domainset_config_other += "".join(f"{domain}\n" for domain in exact_domains)
     domainset_config_ads += "".join(f".{domain}\n" for domain in ads_domains)           
 
 
@@ -96,27 +110,25 @@ def surge(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
     utils.save_to_file(consts.surge_domainset_path_ads, domainset_config_ads)          
 
 
-def hysteria(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
+def hysteria(bypass_domains: Iterable[str], exact_domains: Iterable[str], ads_domains: Iterable[str]):
     acl_client = acl_server =  (
         "# Hysteria\n"
         "# Docs: https://hysteria.network/docs/acl\n"
     )
 
     acl_client += "".join(f"block domain-suffix {domain}\n" for domain in ads_domains) 
-    acl_client +=  (
-        "direct domain-suffix ir\n"
-        "direct country ir\n"
-    )
+    acl_client += "".join(f"direct domain-suffix {tld}\n" for tld in consts.IRAN_TLDS)
+    acl_client += "direct country ir\n"
     acl_client += "".join(f"direct domain-suffix {domain}\n" for domain in bypass_domains) 
+    acl_client += "".join(f"direct domain {domain}\n" for domain in exact_domains)
     acl_client += "proxy all"
 
 
-    acl_server +=  (
-        "block domain-suffix ir\n"
-        "block country ir\n"
-    )
+    acl_server += "".join(f"block domain-suffix {tld}\n" for tld in consts.IRAN_TLDS)
+    acl_server += "block country ir\n"
     acl_server += "".join(f"block domain-suffix {domain}\n" for domain in ads_domains)
     acl_server += "".join(f"block domain-suffix {domain}\n" for domain in bypass_domains) 
+    acl_server += "".join(f"block domain {domain}\n" for domain in exact_domains)
     acl_server += "direct all"              
 
        
@@ -124,24 +136,26 @@ def hysteria(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
     utils.save_to_file(consts.hysteria_server_path, acl_server)
 
 
-def switchy_omega(bypass_domains: Iterable[str]):
+def switchy_omega(bypass_domains: Iterable[str], exact_domains: Iterable[str]):
     config = (
         "[SwitchyOmega Conditions]\n"
         "; Require: SwitchyOmega >= 2.3.2\n"
         "; Usage: https://github.com/FelisCatus/SwitchyOmega/wiki/RuleListUsage\n\n"
-        "**.ir\n"
     )
-    config += "\n".join(f".{domain}" for domain in bypass_domains)
+    config += "".join(f"**.{tld}\n" for tld in consts.IRAN_TLDS)
+    config += "".join(f".{domain}\n" for domain in bypass_domains)
+    config += "".join(f"{domain}\n" for domain in exact_domains)
 
     utils.save_to_file(consts.switchy_omega_path, config)
 
 
-def fortinet(bypass_domains: Iterable[str], ads_domains: Iterable[str]):
+def fortinet(bypass_domains: Iterable[str], exact_domains: Iterable[str], ads_domains: Iterable[str]):
     domainset_config_other = domainset_config_ads = (
         "# Fortinet\n"
         "# Manual: https://community.fortinet.com/fortimanager-27/technical-tip-how-to-install-domain-name-external-feed-connector-to-a-fortigate-from-fortimanager-219968\n"
     )    
     domainset_config_other += "".join(f"*.{domain}\n" for domain in bypass_domains)
+    domainset_config_other += "".join(f"{domain}\n" for domain in exact_domains)
     domainset_config_ads += "".join(f"*.{domain}\n" for domain in ads_domains)           
 
 

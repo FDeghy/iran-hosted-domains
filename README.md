@@ -24,9 +24,9 @@ The client guides have been moved to [https://bootmortis.github.io/iran-hosted-d
 -   `all`: a combination of `other` and `tld-ir`, should be used as `direct`.
 -   `ads`: Iran-related advertising services that need to be `blocked`.
 -   `proxy`: Iran-related domains that are blocked inside of iran and need to be `proxied`.
--   `ir`: handpicked `.ir` domains, use as `direct`.
--   `other`: non `.ir` domains, use as `direct`.
--   `tld-ir`: all `.ir` domains, use as `direct`.
+-   `ir`: collected domains under `.ir` and `.ایران`, use as `direct`.
+-   `other`: collected domains under other TLDs, use as `direct`.
+-   `tld-ir`: the entire `.ir` and `.ایران` namespaces, use as `direct`.
 
 ## Files
 
@@ -42,7 +42,7 @@ Also, for each file there is a `.sha256` file that contains sha256 hash of that 
 > `https://cdn.jsdelivr.net/gh/bootmortis/iran-hosted-domains@release/iran.dat`
 
 -   **clash_rules_ads.txt**, **clash_rules_ads.yaml**, **clash_rules_other.txt** and **clash_rules_other.yaml**: Contains all ADs and non-ir domains for [clash](https://bootmortis.github.io/iran-hosted-domains/#/clash) in two different formats.
--   **domains.txt**: Contains all websites hosted in Iran.
+-   **domains.txt**: Plain hostnames collected from the sources below and the manual direct list.
 -   **hysteria_client.acl** and **hysteria_server.acl**: see [Hysteria](https://bootmortis.github.io/iran-hosted-domains/#/hysteria) section.
 -   **iran-geosite.db**: for sing-box core see [Sing-Box](https://bootmortis.github.io/iran-hosted-domains/#/singbox) section.
 -   **geosite-\*.srs** files: for sing-box v1.8 and later, these files are available [here](https://github.com/bootmortis/sing-geosite/releases/latest).
