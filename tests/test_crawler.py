@@ -43,14 +43,16 @@ class CrawlerTests(unittest.TestCase):
 
     def test_main_exports_exact_rules_without_widening_them(self):
         rules = get_domians.V2FlyDomains(
-            {"suffix.example.com"}, {"ir-host.ir", "only.example.com"}, set()
+            {"suffix.example.com"},
+            {"ir-host.ir", "only.example.com"},
+            {"suffix.example.com", "only.example.com", "example.com", "example.net"},
         )
         with (
             patch.multiple(
                 get_domians,
                 v2fly=Mock(return_value=rules),
                 ads=Mock(return_value=[]),
-                ito_websites=Mock(return_value=[]),
+                ito_websites=Mock(return_value=["only.example.com", "example.net"]),
                 enamad=Mock(return_value=[]),
                 iwmf=Mock(return_value=[]),
                 adsl_tci=Mock(return_value=[]),
@@ -67,7 +69,10 @@ class CrawlerTests(unittest.TestCase):
         self.assertEqual(
             files[paths.other_domains_path], "suffix.example.com\nfull:only.example.com"
         )
-        self.assertIn("only.example.com", files[paths.all_domains_path].splitlines())
+        self.assertEqual(
+            files[paths.all_domains_path].splitlines(),
+            ["ir-host.ir", "only.example.com", "suffix.example.com"],
+        )
         direct = json.loads(files[paths.qv2ray_schema_path])["domains"]["direct"]
         self.assertIn("full:only.example.com", direct)
         self.assertIn("domain:xn--mgba3a4f16a", direct)

@@ -10,8 +10,8 @@ import utils
 from data.custom_domains import custom_domains
 
 
-def apply_exclusions(domains: set[str], excluded_domains: set[str]) -> set[str]:
-    excluded = excluded_domains | set(custom_domains["remove"]) | set(custom_domains["proxy"])
+def apply_custom_exclusions(domains: set[str]) -> set[str]:
+    excluded = set(custom_domains["remove"]) | set(custom_domains["proxy"])
     fragments = custom_domains["remove_contain"]
     patterns = [re.compile(pattern) for pattern in custom_domains["remove_regex"]]
     return {
@@ -37,8 +37,10 @@ def collect_and_clean_domains(
         for hostname in hostnames
         if (domain := utils.extract_registered_domain(hostname))
     }
+    domains.difference_update(excluded_domains)
+    # A domain can belong to multiple V2Fly categories, including category-ir.
     domains.update(suffix_domains)
-    return sorted(apply_exclusions(domains, excluded_domains) | set(custom_domains["direct"]))
+    return sorted(apply_custom_exclusions(domains) | set(custom_domains["direct"]))
 
 
 def write_geosite_rules(path: str, suffix_domains: list[str], exact_domains: list[str]) -> None:
@@ -57,7 +59,7 @@ def main() -> None:
         excluded_domains=v2fly.excluded_domains,
         suffix_domains=v2fly.suffix_domains,
     )
-    exact_domains = apply_exclusions(v2fly.exact_domains, v2fly.excluded_domains)
+    exact_domains = apply_custom_exclusions(v2fly.exact_domains)
     exact_domains.difference_update(suffix_domains)
 
     ir_suffix_domains = [domain for domain in suffix_domains if utils.is_ir(domain)]
