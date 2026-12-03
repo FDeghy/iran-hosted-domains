@@ -13,6 +13,16 @@ FIXTURES = Path(__file__).parent / "fixtures" / "ito-captchas"
 
 
 class OcrBackendTests(unittest.TestCase):
+    def test_alphanumeric_backend_preserves_letters_and_leading_zeroes(self):
+        image = np.full((20, 60), 255, dtype=np.uint8)
+        data = {"text": ["", "0AB", "9Q"], "conf": [-1, 80, 90]}
+        alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        with patch.object(ito_ocr, "_native_engine", return_value=None), \
+             patch.object(ito_ocr.pytesseract, "image_to_data", return_value=data) as cli:
+            self.assertEqual(ito_ocr.read_text(image, 7, timeout=1, whitelist=alphabet),
+                             ("0AB9Q", 80.0))
+        self.assertIn(f"tessedit_char_whitelist={alphabet}", cli.call_args.kwargs["config"])
+
     def test_cli_fallback_preserves_leading_zeroes_confidence_and_timeout(self):
         data = {"text": ["", "001", "23"], "conf": [-1, 25, 30]}
         image = np.full((20, 60), 255, dtype=np.uint8)
@@ -43,6 +53,18 @@ class OcrBackendTests(unittest.TestCase):
             self.assertEqual(first[0], "96592")
             self.assertEqual(ito_ocr.read_digits(np.full_like(prepared, 255), 7, timeout=30), ("", 0))
             self.assertEqual(ito_ocr.read_digits(prepared, 7, timeout=30), first)
+
+    def test_native_alphabets_do_not_leak_between_scrapers(self):
+        scrape_ito.read_captcha(FIXTURES / "96592.jpg")
+        if ito_ocr._native_engine() is None:
+            self.skipTest("Native Tesseract library is unavailable")
+        image = np.full((80, 260), 255, dtype=np.uint8)
+        cv2.putText(image, "AB12Q", (15, 55), cv2.FONT_HERSHEY_SIMPLEX, 1.6, 0, 3)
+        alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+        self.assertEqual(ito_ocr.read_text(image, 7, timeout=2, whitelist=alphabet)[0], "AB12Q")
+        digits = ito_ocr.read_digits(image, 7, timeout=2)[0]
+        self.assertTrue(all(c in "0123456789" for c in digits))
+        self.assertEqual(ito_ocr.read_text(image, 7, timeout=2, whitelist=alphabet)[0], "AB12Q")
 
     def test_template_check_does_not_invent_digits_for_blank_images(self):
         blank = np.full((33, 120), 255, dtype=np.uint8)

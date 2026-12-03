@@ -81,7 +81,7 @@ def _release(api, engine, monitor):
 
 
 class _Engine:
-    def __init__(self, library):
+    def __init__(self, library, whitelist="0123456789"):
         self.api = api = library.api
         self.engine = engine = api.TessBaseAPICreate()
         monitor = None
@@ -91,8 +91,10 @@ class _Engine:
             path = os.fsencode(library.datapath) if library.datapath else None
             if api.TessBaseAPIInit3(engine, path, b"eng"):
                 raise RuntimeError("Could not initialize Tesseract engine")
-            if not api.TessBaseAPISetVariable(engine, b"tessedit_char_whitelist", b"0123456789"):
-                raise RuntimeError("Could not configure Tesseract digits")
+            if not api.TessBaseAPISetVariable(
+                engine, b"tessedit_char_whitelist", whitelist.encode("ascii")
+            ):
+                raise RuntimeError("Could not configure Tesseract alphabet")
             monitor = api.TessMonitorCreate()
             if not monitor:
                 raise RuntimeError("Could not create Tesseract deadline monitor")
@@ -143,24 +145,30 @@ class _Engine:
             api.TessBaseAPIClear(engine)
 
 
-def _native_engine():
-    if not hasattr(_STATE, "engine"):
+def _native_engine(whitelist="0123456789"):
+    if not hasattr(_STATE, "engines"):
+        _STATE.engines = {}
+    if whitelist not in _STATE.engines:
         library = _native_library()
         try:
-            _STATE.engine = _Engine(library) if library else None
+            _STATE.engines[whitelist] = _Engine(library, whitelist) if library else None
         except RuntimeError:
             # A CLI-only installation remains supported, including builds
             # without a matching shared library or C API deadline functions.
-            _STATE.engine = None
-    return _STATE.engine
+            _STATE.engines[whitelist] = None
+    return _STATE.engines[whitelist]
 
 
 def read_digits(image, segmentation, *, timeout):
-    engine = _native_engine()
+    return read_text(image, segmentation, timeout=timeout, whitelist="0123456789")
+
+
+def read_text(image, segmentation, *, timeout, whitelist):
+    engine = _native_engine(whitelist)
     if engine is not None:
         return engine.read(image, segmentation, timeout)
     result = pytesseract.image_to_data(
-        image, config=f"--psm {segmentation} -c tessedit_char_whitelist=0123456789",
+        image, config=f"--psm {segmentation} -c tessedit_char_whitelist={whitelist}",
         output_type=pytesseract.Output.DICT, timeout=timeout)
     words = [(text.strip(), float(confidence))
              for text, confidence in zip(result["text"], result["conf"]) if text.strip()]
