@@ -1,0 +1,43 @@
+{
+  "training": {
+    "sample-01.jpg": "HAQ8Y",
+    "sample-02.jpg": "4TXPH",
+    "sample-03.jpg": "4IWGG",
+    "sample-04.jpg": "LVOV4",
+    "sample-05.jpg": "H652P",
+    "sample-06.jpg": "9LO9K",
+    "sample-07.jpg": "G78BL",
+    "sample-08.jpg": "QWDR3",
+    "sample-09.jpg": "RVTCL",
+    "sample-12.jpg": "ZRR4F",
+    "sample-15.jpg": "QM9QM",
+    "sample-16.jpg": "NXIZI",
+    "sample-18.jpg": "KS8SC",
+    "sample-22.jpg": "EBN2U",
+    "sample-23.jpg": "G3UX7",
+    "sample-24.jpg": "XYB1R",
+    "sample-21.jpg": "NOL5J",
+    "live-challenge-09.jpg": "PE0I8"
+  },
+  "validation": {
+    "sample-11.jpg": "TZHHT",
+    "sample-20.jpg": "QBL2E",
+    "sample-25.jpg": "TS8BH",
+    "sample-26.jpg": "Z1BZE",
+    "sample-27.jpg": "5YCPM",
+    "sample-28.jpg": "2IY6I",
+    "sample-00.jpg": "21O8W",
+    "live-challenge-01.jpg": "NHNFJ",
+    "live-challenge-02.jpg": "4NOCZ",
+    "live-challenge-03.jpg": "JAK1V",
+    "live-challenge-04.jpg": "ZY7TU",
+    "live-challenge-05.jpg": "MVV6Q",
+    "live-challenge-06.jpg": "HDRUL",
+    "live-challenge-07.jpg": "UQ6HR",
+    "live-challenge-08.jpg": "EE29S",
+    "sample-13.jpg": "L7526",
+    "sample-14.jpg": "OWV2E",
+    "sample-17.jpg": "2BD60",
+    "sample-19.jpg": "NP6N6"
+  }
+}

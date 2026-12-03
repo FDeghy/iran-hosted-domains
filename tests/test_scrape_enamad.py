@@ -19,6 +19,66 @@ def response(payload):
 
 
 class EnamadTests(unittest.TestCase):
+    def test_publisher_forwards_worker_count_to_scraper(self):
+        path = script.with_name("publish_enamad.py")
+        publisher_spec = importlib.util.spec_from_file_location("publish_enamad", path)
+        publisher = importlib.util.module_from_spec(publisher_spec)
+        with patch.dict("sys.modules", {"scrape_enamad": enamad}):
+            publisher_spec.loader.exec_module(publisher)
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "list.csv"
+            with output.open("w", encoding="utf-8-sig", newline="") as file:
+                writer = csv.writer(file)
+                writer.writerow(enamad.FIELDS)
+                writer.writerow(["example.ir", "", "", "", "", ""])
+            with patch.object(publisher.sys, "argv", [str(path), "--workers", "3"]), \
+                 patch.object(publisher, "ROOT_CSV", output), \
+                 patch.object(publisher.subprocess, "run") as run, \
+                 patch.object(publisher, "publish_csv"):
+                publisher.main()
+            self.assertEqual(run.call_args.args[0][-2:], ["--workers", "3"])
+
+    def test_cli_uses_automatic_solver_by_default(self):
+        with patch.object(enamad.sys, "argv", [str(script)]), \
+             patch.object(enamad.requests, "Session"), \
+             patch.object(enamad, "solve_captcha", create=True) as automatic, \
+             patch.object(enamad, "export_csv", return_value=3) as export:
+            self.assertEqual(enamad.main(), 0)
+        self.assertIs(export.call_args.args[-1], automatic)
+
+    def test_cli_keeps_manual_mode(self):
+        with patch.object(enamad.sys, "argv", [str(script), "--manual-captcha"]), \
+             patch.object(enamad.requests, "Session"), \
+             patch.object(enamad, "export_csv", return_value=3) as export:
+            self.assertEqual(enamad.main(), 0)
+        self.assertIs(export.call_args.args[-1], enamad.prompt_for_captcha)
+
+    def test_unrecognized_image_refreshes_without_submitting_an_empty_answer(self):
+        listing = {"result": 1}
+        session = Mock()
+        session.post.side_effect = [
+            response({"cptToken": "initial"}), response({"result": -100}),
+            response({"cptToken": "unreadable", "captha": "aW1hZ2U="}),
+            response({"cptToken": "readable", "captha": "bmV3LWltYWdl"}),
+            response(listing),
+        ]
+        self.assertEqual(enamad.fetch_page(session, 2, Mock(side_effect=["", "ABCDE"])), listing)
+        submitted = [c.kwargs["data"] for c in session.post.call_args_list
+                     if c.args[0].endswith("getDomainList")]
+        self.assertEqual([data["Capt"] for data in submitted], ["", "ABCDE"])
+
+    def test_unrecognized_images_stop_at_the_attempt_limit(self):
+        session = Mock()
+        session.post.side_effect = [
+            response({"cptToken": "initial"}), response({"result": -100}),
+            *[response({"cptToken": str(i), "captha": "aW1hZ2U="}) for i in range(5)],
+        ]
+        solve = Mock(return_value="")
+        with self.assertRaisesRegex(ValueError, "page 2 after 5 attempts"):
+            enamad.fetch_page(session, 2, solve)
+        self.assertEqual(solve.call_count, 5)
+        self.assertEqual(session.post.call_count, 7)
+
     def test_follow_up_page_uses_manual_answer_with_fresh_token(self):
         challenge = {"cptToken": "first", "captha": "aW1hZ2U="}
         fresh = {"cptToken": "second", "captha": "bmV3LWltYWdl"}

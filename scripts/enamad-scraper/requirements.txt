@@ -1,0 +1,2 @@
+# Share the pinned OpenCV, NumPy and Tesseract wrapper used by the ITO scraper.
+-r ../requirements-ito.txt
