@@ -40,14 +40,19 @@ class CrawlerTests(unittest.TestCase):
                 'persian_name,domain_address\n"Shop, Ltd",shop.co.ir\nIncomplete\n',
                 encoding="utf-8-sig",
             )
-            with patch.object(get_domians.consts, "enamad_websites_path", path):
+            with patch.object(get_domians.consts, "enamad_websites_path", path), \
+                 patch.object(get_domians, "fetch", side_effect=AssertionError("Unexpected mirror request")):
                 self.assertEqual(get_domians.enamad(), {"shop.co.ir"})
 
-    def test_enamad_warns_when_the_first_export_has_not_been_published(self):
+    def test_enamad_uses_mirror_when_local_export_is_missing(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "enamad-websites.csv"
-            with patch.object(get_domians.consts, "enamad_websites_path", path), self.assertLogs():
-                self.assertEqual(get_domians.enamad(), set())
+            data = b'id,name,domain\n1,Shop,mirror.example.ir\n2,Incomplete\n'
+            with patch.object(get_domians.consts, "enamad_websites_path", path), \
+                 patch.object(get_domians, "fetch", return_value=data) as fetch, self.assertLogs():
+                self.assertEqual(get_domians.enamad(), {"mirror.example.ir"})
+            fetch.assert_called_once_with(
+                "https://raw.githubusercontent.com/bootmortis/enamad-mirror/main/out/domains.csv")
 
     def test_main_exports_exact_rules_without_widening_them(self):
         rules = get_domians.V2FlyDomains(

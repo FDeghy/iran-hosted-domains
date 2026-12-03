@@ -57,7 +57,7 @@ Also, for each file there is a `.sha256` file that contains sha256 hash of that 
 
 -   Iran Domains:
     -   [ITO GOV](https://eservices.ito.gov.ir/page/iplist) — the crawler reads `ito-websites.csv` from the repository root after the ITO publisher commits it. Until the first export is published, the crawler logs a warning and continues with the other sources.
-    -   [Enamad](https://www.enamad.ir/DomainListForMIMT) — the crawler reads `enamad-websites.csv` from the repository root. The [Enamad publisher](scripts/enamad-scraper/README.md) refreshes and pushes the file.
+    -   [Enamad](https://www.enamad.ir/DomainListForMIMT) — the crawler reads `enamad-websites.csv` from the repository root when available, otherwise it uses the [repository mirror](https://github.com/bootmortis/enamad-mirror). The [Enamad publisher](scripts/enamad-scraper/README.md) refreshes and pushes the local file.
     -   [ADSL TCI](https://adsl.tci.ir/panel/sites)
     -   [V2fly Domain List Community](https://github.com/v2fly/domain-list-community) (MIT License)
     -   [Iran Web and Mobile Festival](https://directory.iwmf.ir/) - [Mirror](https://github.com/Chocolate4U/iwmf.ir-Mirror) (MIT License)

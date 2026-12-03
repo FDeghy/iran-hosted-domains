@@ -2,6 +2,7 @@ from pathlib import Path
 
 ads_url = "https://raw.githubusercontent.com/nimasaj/uBOPa/master/uBOPa_Pihole.txt"
 v2fly_archive_url = "https://github.com/v2fly/domain-list-community/archive/refs/heads/master.zip"
+enamad_url = "https://raw.githubusercontent.com/bootmortis/enamad-mirror/main/out/domains.csv"
 # https://directory.iwmf.ir
 iwmf_url = "https://raw.githubusercontent.com/Chocolate4U/iwmf.ir-Mirror/main/data/iwmf.csv"
 

@@ -51,6 +51,9 @@ def ito_websites() -> set[str]:
 
 
 def enamad() -> set[str]:
+    if not consts.enamad_websites_path.exists():
+        logging.warning("%s is missing. Using the Enamad mirror.", consts.enamad_websites_path.name)
+        return csv_domains(consts.enamad_url, 2)
     return local_csv_domains(consts.enamad_websites_path, "domain_address", "Enamad")
 
 
