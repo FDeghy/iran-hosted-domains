@@ -19,7 +19,7 @@ def response(payload):
 
 
 class EnamadTests(unittest.TestCase):
-    def test_publisher_forwards_worker_count_to_scraper(self):
+    def test_publisher_forwards_worker_count_and_restart_to_scraper(self):
         path = script.with_name("publish_enamad.py")
         publisher_spec = importlib.util.spec_from_file_location("publish_enamad", path)
         publisher = importlib.util.module_from_spec(publisher_spec)
@@ -31,12 +31,13 @@ class EnamadTests(unittest.TestCase):
                 writer = csv.writer(file)
                 writer.writerow(enamad.FIELDS)
                 writer.writerow(["example.ir", "", "", "", "", ""])
-            with patch.object(publisher.sys, "argv", [str(path), "--workers", "3"]), \
+            with patch.object(publisher.sys, "argv", [str(path), "--workers", "3", "--restart"]), \
                  patch.object(publisher, "ROOT_CSV", output), \
                  patch.object(publisher.subprocess, "run") as run, \
                  patch.object(publisher, "publish_csv"):
                 publisher.main()
             self.assertEqual(run.call_args.args[0][-2:], ["--workers", "3"])
+            self.assertIn("--restart", run.call_args.args[0])
 
     def test_cli_uses_automatic_solver_by_default(self):
         with patch.object(enamad.sys, "argv", [str(script)]), \
@@ -175,4 +176,5 @@ class EnamadTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "failed"):
                     enamad.export_csv(Mock(), path, 1, 2, Mock())
             self.assertEqual(path.read_bytes(), b"previous")
-            self.assertEqual(list(path.parent.iterdir()), [path])
+            self.assertEqual(set(path.parent.iterdir()),
+                             {path, path.with_name("list.csv.resume.sqlite3")})

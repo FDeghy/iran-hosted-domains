@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--branch", help="branch to publish to (default: origin's default branch)")
     parser.add_argument("--workers", type=int, default=8,
                         help="concurrent scraper page sessions (default: 8)")
+    parser.add_argument("--restart", action="store_true", help="discard scraper progress and start fresh")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--max-pages", type=int, help="publish only the first N pages")
     mode.add_argument("--publish-only", action="store_true", help="publish the existing root CSV")
@@ -25,11 +26,15 @@ def main():
         parser.error("--max-pages must be positive")
     if args.workers < 1:
         parser.error("--workers must be positive")
+    if args.publish_only and args.restart:
+        parser.error("--restart cannot be combined with --publish-only")
 
     try:
         if not args.publish_only:
             scraper = Path(__file__).with_name("scrape_enamad.py")
             options = ["--all-pages"] if args.max_pages is None else ["--max-pages", str(args.max_pages)]
+            if args.restart:
+                options.append("--restart")
             options.extend(["--workers", str(args.workers)])
             subprocess.run([sys.executable, str(scraper), *options], check=True)
         with ROOT_CSV.open(encoding="utf-8-sig", newline="") as source:

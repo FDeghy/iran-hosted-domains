@@ -76,6 +76,23 @@ class Sessions:
 
 
 class EnamadConcurrencyTests(unittest.TestCase):
+    def test_failed_concurrent_export_resumes_at_first_uncommitted_page(self):
+        sessions = Sessions(total=6, fail_page=3)
+        with TemporaryDirectory() as directory, \
+             patch.object(enamad.requests, "Session", side_effect=sessions):
+            output = Path(directory) / "list.csv"
+            with self.assertRaisesRegex(ValueError, "bad page 3"):
+                enamad.export_csv(None, output, 1, None, bytes.decode, workers=2)
+            previous_sessions = len(sessions.items)
+            sessions.fail_page = None
+            self.assertEqual(enamad.export_csv(None, output, 1, None, bytes.decode, workers=3), 6)
+            with output.open(encoding="utf-8-sig", newline="") as file:
+                domains = [r["domain_address"] for r in csv.DictReader(file)]
+        self.assertEqual(domains, [f"page-{p}.ir" for p in range(1, 7)])
+        self.assertEqual(sorted(p for s in sessions.items[previous_sessions:] for p in s.pages),
+                         [3, 4, 5, 6])
+        self.assertTrue(all(s.closed for s in sessions.items))
+
     def test_eight_sessions_fetch_concurrently_and_export_in_page_order(self):
         sessions = Sessions(concurrent=True)
         with TemporaryDirectory() as directory, \
@@ -110,7 +127,8 @@ class EnamadConcurrencyTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, message):
                     enamad.export_csv(None, output, 1, None, bytes.decode, workers=2)
                 self.assertEqual(output.read_bytes(), b"previous")
-                self.assertEqual(list(output.parent.iterdir()), [output])
+                self.assertEqual(set(output.parent.iterdir()),
+                                 {output, output.with_name("list.csv.resume.sqlite3")})
             self.assertTrue(all(s.closed for s in sessions.items))
             self.assertLessEqual(sessions.peak, 2)
 

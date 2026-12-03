@@ -4,3 +4,5 @@ venv
 download
 .git-credentials
 __pycache__
+*.resume.sqlite3*
+.enamad-*.tmp

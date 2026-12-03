@@ -3,13 +3,18 @@
 import argparse
 import base64
 import csv
+import os
+import sqlite3
 import sys
 from collections import deque
 from concurrent.futures import CancelledError, ThreadPoolExecutor
 from contextlib import closing
+from datetime import timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 from threading import Event
+from time import time
 from urllib.parse import urljoin
 
 import requests
@@ -20,6 +25,37 @@ ROOT_CSV = Path(__file__).resolve().parents[2] / "enamad-websites.csv"
 FIELDS = ("domain_address", "persian_name", "province", "city", "rating", "approve_date")
 TIMEOUT = 30
 MAX_CAPTCHA_ATTEMPTS = 5
+MAX_PAGE_RETRIES = 3
+
+if str(ROOT_CSV.parent) not in sys.path:
+    sys.path.insert(0, str(ROOT_CSV.parent))
+from scripts.enamad_checkpoint import ExportCheckpoint
+
+
+class NonJsonResponseError(requests.RequestException):
+    """The directory returned an empty/error page instead of its JSON API."""
+
+
+def retry_wait(stopped, delay):
+    if stopped.wait(delay):
+        raise CancelledError("Enamad export stopped during retry backoff")
+
+
+def retry_delay(error, attempt):
+    delay = 2 ** (attempt + 1)
+    response = getattr(error, "response", None)
+    header = response.headers.get("Retry-After", "").strip() if response is not None else ""
+    try:
+        if header.isascii() and header.isdecimal():
+            delay = max(delay, int(header))
+        elif header:
+            deadline = parsedate_to_datetime(header)
+            if deadline.tzinfo is None:
+                deadline = deadline.replace(tzinfo=timezone.utc)
+            delay = max(delay, deadline.timestamp() - time())
+    except (ValueError, OverflowError):
+        pass
+    return delay
 
 
 def post_json(session, endpoint, *, stop_event=None, **kwargs):
@@ -27,7 +63,14 @@ def post_json(session, endpoint, *, stop_event=None, **kwargs):
         raise CancelledError("Enamad export stopped")
     with session.post(urljoin(DIRECTORY, endpoint), timeout=TIMEOUT, **kwargs) as reply:
         reply.raise_for_status()
-        payload = reply.json()
+        try:
+            payload = reply.json()
+        except ValueError as error:
+            content_type = reply.headers.get("Content-Type", "unknown")
+            raise NonJsonResponseError(
+                f"{endpoint}: HTTP {reply.status_code} returned non-JSON "
+                f"(Content-Type: {content_type}; {len(reply.content)} bytes)", response=reply
+            ) from error
     if not isinstance(payload, dict):
         raise ValueError(f"{endpoint} returned an unexpected response")
     return payload
@@ -93,9 +136,6 @@ def fetch_page(session, page, solve_captcha, *, stop_event=None):
 
 def solve_captcha(image):
     # Keep manual mode usable without the optional OCR dependencies.
-    root = str(ROOT_CSV.parent)
-    if root not in sys.path:
-        sys.path.insert(0, root)
     try:
         from scripts.enamad_captcha import solve_captcha as recognize
     except ImportError as error:
@@ -130,7 +170,7 @@ def validate_page(payload, page, expected_total=None):
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError(f"Invalid page count from Enamad on page {page}") from error
     if expected_total is not None and total_pages != expected_total:
-        raise ValueError(f"Enamad page count changed on page {page}; retry the export")
+        raise ValueError(f"Enamad page count changed on page {page}; use --restart for a fresh export")
     rows = payload.get("applicantDomainsList")
     if page > total_pages or not isinstance(rows, list) or not rows:
         raise ValueError(f"Enamad returned no listings for page {page}")
@@ -142,7 +182,7 @@ def validate_page(payload, page, expected_total=None):
     return total_pages
 
 
-def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8):
+def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8, expected_total=None):
     """Yield validated pages in order, bounding sessions and buffered results.
 
     A supplied session retains the original sequential API. Pass None to use
@@ -155,23 +195,40 @@ def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8):
     stopped = Event()
 
     def load(page, expected_total=None):
-        if stopped.is_set():
-            raise CancelledError("Enamad export stopped")
-        if session is not None:
-            payload = fetch_page(session, page, solve_captcha, stop_event=stopped)
-        else:
-            # Cookies, challenge images and tokens belong to this page only.
-            with requests.Session() as page_session:
-                with page_session.get(DIRECTORY, timeout=TIMEOUT) as reply:
-                    reply.raise_for_status()
-                page_session.headers.update(
-                    {"Referer": DIRECTORY, "X-Requested-With": "XMLHttpRequest"})
-                payload = fetch_page(page_session, page, solve_captcha, stop_event=stopped)
-        validate_page(payload, page, expected_total)
-        return payload
+        for attempt in range(MAX_PAGE_RETRIES + 1):
+            if stopped.is_set():
+                raise CancelledError("Enamad export stopped")
+            try:
+                if session is not None:
+                    payload = fetch_page(session, page, solve_captcha, stop_event=stopped)
+                else:
+                    # Restart the whole challenge in a fresh session on retry.
+                    with requests.Session() as page_session:
+                        with page_session.get(DIRECTORY, timeout=TIMEOUT) as reply:
+                            reply.raise_for_status()
+                        page_session.headers.update(
+                            {"Referer": DIRECTORY, "X-Requested-With": "XMLHttpRequest"})
+                        payload = fetch_page(page_session, page, solve_captcha, stop_event=stopped)
+                validate_page(payload, page, expected_total)
+                return payload
+            except requests.RequestException as error:
+                response = error.response
+                transient = isinstance(error, (NonJsonResponseError, requests.Timeout,
+                                               requests.ConnectionError)) or (
+                    response is not None and (response.status_code in (408, 429)
+                                              or 500 <= response.status_code < 600))
+                if not transient:
+                    raise ValueError(f"Enamad page {page}: {error}") from error
+                if attempt == MAX_PAGE_RETRIES:
+                    raise ValueError(f"Enamad page {page} failed after {attempt + 1} attempts: "
+                                     f"{error}") from error
+                delay = retry_delay(error, attempt)
+                print(f"Enamad page {page}: retry {attempt + 1}/{MAX_PAGE_RETRIES} "
+                      f"in {delay:.0f}s after {error}", file=sys.stderr, flush=True)
+                retry_wait(stopped, delay)
 
     # Discover the range and close its session before opening worker sessions.
-    first = load(start_page)
+    first = load(start_page, expected_total)
     total = int(first["page"])
     last = total if max_pages is None else min(total, start_page + max_pages - 1)
     yield start_page, first
@@ -204,25 +261,52 @@ def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8):
         pool.shutdown(wait=True, cancel_futures=True)
 
 
-def export_csv(session, output, start_page, max_pages, solve_captcha, *, workers=8):
+def export_csv(session, output, start_page, max_pages, solve_captcha, *, workers=8, restart=False):
+    if workers < 1 or start_page < 1 or (max_pages is not None and max_pages < 1):
+        raise ValueError("Workers, start page and page limit must be positive")
     output.parent.mkdir(parents=True, exist_ok=True)
     count = 0
     temp_path = None
     try:
-        with NamedTemporaryFile(
-            mode="w", encoding="utf-8-sig", newline="", dir=output.parent,
-            prefix=".enamad-", suffix=".tmp", delete=False,
-        ) as file:
-            temp_path = Path(file.name)
-            writer = csv.writer(file)
-            writer.writerow(FIELDS)
-            with closing(scrape_pages(session, start_page, max_pages, solve_captcha,
-                                      workers=workers)) as pages:
-                for _, payload in pages:
-                    for row in payload["applicantDomainsList"]:
-                        writer.writerow(csv_value(row.get(field)) for field in FIELDS)
-                        count += 1
-        temp_path.replace(output)
+        with ExportCheckpoint(output, start_page, max_pages, FIELDS, DIRECTORY,
+                              restart=restart) as checkpoint:
+            next_page, last_page = checkpoint.next_page, checkpoint.last_page
+            if last_page is not None and next_page > last_page:
+                print(f"All requested Enamad pages are saved; finalizing {output}",
+                      file=sys.stderr, flush=True)
+            elif next_page > start_page:
+                print(f"Resuming Enamad from page {next_page}; checkpoint: {checkpoint.path}",
+                      file=sys.stderr, flush=True)
+            else:
+                print(f"Enamad checkpoint: {checkpoint.path}", file=sys.stderr, flush=True)
+            if last_page is None or next_page <= last_page:
+                remaining = None if last_page is None and max_pages is None else (
+                    start_page + max_pages - next_page if last_page is None else
+                    last_page - next_page + 1)
+                with closing(scrape_pages(session, next_page, remaining, solve_captcha,
+                                          workers=workers, expected_total=checkpoint.total)) as pages:
+                    for page, payload in pages:
+                        rows = [[csv_value(row.get(field)) for field in FIELDS]
+                                for row in payload["applicantDomainsList"]]
+                        checkpoint.save(page, int(payload["page"]), rows)
+                        print(f"Enamad page {page} saved; next page: {checkpoint.next_page}",
+                              file=sys.stderr, flush=True)
+            with NamedTemporaryFile(
+                mode="w", encoding="utf-8-sig", newline="", dir=output.parent,
+                prefix=".enamad-", suffix=".tmp", delete=False,
+            ) as file:
+                temp_path = Path(file.name)
+                writer = csv.writer(file)
+                writer.writerow(FIELDS)
+                for row in checkpoint.rows():
+                    writer.writerow(row)
+                    count += 1
+                file.flush()
+                os.fsync(file.fileno())
+            temp_path.replace(output)
+            checkpoint.complete()
+    except sqlite3.Error as error:
+        raise ValueError(f"Enamad checkpoint error: {error}") from error
     finally:
         if temp_path is not None:
             temp_path.unlink(missing_ok=True)
@@ -238,6 +322,8 @@ def main():
                         help="enter CAPTCHA text manually instead of automatic recognition")
     parser.add_argument("--workers", type=int, default=8,
                         help="concurrent page sessions (default: 8; manual mode uses 1)")
+    parser.add_argument("--restart", action="store_true",
+                        help="discard saved progress for this output and start a fresh scrape")
     limit = parser.add_mutually_exclusive_group()
     limit.add_argument("--max-pages", type=int, default=1, help="pages to fetch (default: 1)")
     limit.add_argument("--all-pages", action="store_true", help="fetch through the last page")
@@ -251,6 +337,7 @@ def main():
             None if args.all_pages else args.max_pages,
             prompt_for_captcha if args.manual_captcha else solve_captcha,
             workers=args.workers,
+            restart=args.restart,
         )
     except (requests.RequestException, OSError, ValueError, EOFError) as error:
         print(f"Enamad scrape failed: {error}", file=sys.stderr)

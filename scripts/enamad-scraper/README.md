@@ -18,6 +18,12 @@ answers trigger a fresh challenge, with at most five attempts per page. Each
 answer uses the token belonging to its image. A failed scrape preserves the
 previous CSV.
 
+Each page's public rows and page number are saved together in a durable SQLite
+checkpoint next to the destination: for `enamad-websites.csv`, the checkpoint is
+`enamad-websites.csv.resume.sqlite3`. This uses Python's standard library and
+needs no additional dependency. It also prevents two scrapers from writing the
+same output concurrently.
+
 Page fetching defaults to eight concurrent workers, like the ITO scraper.
 The first requested page discovers the total before the remaining pages are
 scheduled. Every page owns a fresh session, cookie jar and CAPTCHA token.
@@ -35,6 +41,49 @@ to let the scraper create independent page sessions.
 ```powershell
 python scripts/enamad-scraper/scrape_enamad.py --start-page 2 --max-pages 10 --workers 8 --output output/enamad-pages-2-11.csv
 ```
+
+### Resume after interruption
+
+Rerun the same command after a crash, Ctrl+C, terminal closure or network/server
+failure. The scraper resumes at the first page after the committed contiguous
+prefix; it does not append duplicate rows. Out-of-order worker results that had
+not yet been committed are fetched again. The log prints `Enamad page N saved;
+next page: N+1` only after that page's transaction commits. CAPTCHA-attempt log
+lines indicate requests in progress, not saved pages.
+
+Keep the output path, `--start-page`, and `--max-pages`/`--all-pages` settings
+unchanged when resuming. `--workers` and manual/automatic recognition may change.
+If the directory's total page count has changed since the checkpoint, the
+scraper stops rather than mixing page ranges silently. Use `--restart` to
+explicitly discard progress and start a fresh snapshot.
+
+```powershell
+# Initial run and resume use exactly the same command.
+python scripts/enamad-scraper/scrape_enamad.py --all-pages --workers 8
+# Resume with less server load, keeping the same range and output.
+python scripts/enamad-scraper/scrape_enamad.py --all-pages --workers 2
+# Explicitly discard unfinished progress and start over.
+python scripts/enamad-scraper/scrape_enamad.py --all-pages --restart
+```
+
+The final CSV is rebuilt from the checkpoint only after all requested pages are
+saved, then flushed and atomically replaced. An error during finalization can
+also be resumed without refetching the pages. A completed checkpoint stays next
+to the CSV (and is ignored by Git); the next normal invocation clears its saved
+pages and starts a fresh scrape. Never delete or copy a checkpoint while its
+scraper is running. Keep an unfinished checkpoint to retain progress. Progress
+from older versions that deleted their temporary CSV cannot be reconstructed.
+
+### Temporary server failures
+
+Timeouts, connection failures, HTTP 408/429/5xx, and empty or non-JSON API
+responses retry the whole page up to three times (four attempts in total).
+Each retry opens a new session and obtains fresh CAPTCHA tokens. Backoff starts
+at 2, 4 and 8 seconds, honoring a longer `Retry-After` delay when present. Ctrl+C
+or worker cancellation interrupts backoff. Other HTTP errors and invalid listing
+data stop immediately. A permanent failure keeps the checkpoint and identifies
+the actual page, endpoint/status when available, and attempt count in the error.
+It never skips a failed page to publish an incomplete export.
 
 ### Recognition
 
@@ -75,7 +124,9 @@ scraper with automatic CAPTCHA recognition.
 python scripts/enamad-scraper/publish_enamad.py --branch main
 ```
 
-The publisher also accepts `--workers N` and forwards it to the scraper.
+The publisher also accepts `--workers N` and `--restart` and forwards them to the
+scraper. Rerunning the same publisher command resumes its unfinished scrape
+automatically; it only publishes after the full requested export succeeds.
 
 The publisher scrapes all pages, saves the root CSV, and pushes a commit containing only that file. Omit `--branch` to use the remote’s default branch. Pass `--max-pages N` to publish a limited export. A limited export replaces the published CSV with that batch.
 
