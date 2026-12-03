@@ -33,13 +33,21 @@ class CrawlerTests(unittest.TestCase):
             with patch.object(get_domians.consts, "ito_websites_path", path), self.assertLogs():
                 self.assertEqual(get_domians.ito_websites(), set())
 
-    @patch("get_domians.requests.get")
-    def test_enamad_handles_quoted_fields_and_short_rows(self, get):
-        get.return_value = Mock(
-            content=b'code,name,url\r\n42,"Shop, Ltd",https://shop.co.ir\r\n43,Incomplete\r\n'
-        )
-        self.assertEqual(get_domians.enamad(), {"https://shop.co.ir"})
-        self.assertIsNotNone(get.call_args.kwargs["timeout"])
+    def test_enamad_reads_root_export_with_quoted_fields_and_short_rows(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "enamad-websites.csv"
+            path.write_text(
+                'persian_name,domain_address\n"Shop, Ltd",shop.co.ir\nIncomplete\n',
+                encoding="utf-8-sig",
+            )
+            with patch.object(get_domians.consts, "enamad_websites_path", path):
+                self.assertEqual(get_domians.enamad(), {"shop.co.ir"})
+
+    def test_enamad_warns_when_the_first_export_has_not_been_published(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "enamad-websites.csv"
+            with patch.object(get_domians.consts, "enamad_websites_path", path), self.assertLogs():
+                self.assertEqual(get_domians.enamad(), set())
 
     def test_main_exports_exact_rules_without_widening_them(self):
         rules = get_domians.V2FlyDomains(

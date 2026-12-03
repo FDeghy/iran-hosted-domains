@@ -34,21 +34,24 @@ def csv_domains(url: str, column: int) -> set[str]:
     return {row[column].strip() for row in rows if len(row) > column and row[column].strip()}
 
 
-def ito_websites() -> set[str]:
-    path = consts.ito_websites_path
+def local_csv_domains(path: Path, column: str, source_name: str) -> set[str]:
     try:
         with path.open(encoding="utf-8-sig", newline="") as source:
             rows = csv.DictReader(source)
-            if "WebsiteURL" not in (rows.fieldnames or []):
-                raise ValueError(f"{path.name} is missing the WebsiteURL column")
-            return {url for row in rows if (url := (row["WebsiteURL"] or "").strip())}
+            if column not in (rows.fieldnames or []):
+                raise ValueError(f"{path.name} is missing the {column} column")
+            return {domain for row in rows if (domain := (row[column] or "").strip())}
     except FileNotFoundError:
-        logging.warning("%s is missing. Continuing without ITO domains.", path.name)
+        logging.warning("%s is missing. Continuing without %s domains.", path.name, source_name)
         return set()
 
 
+def ito_websites() -> set[str]:
+    return local_csv_domains(consts.ito_websites_path, "WebsiteURL", "ITO")
+
+
 def enamad() -> set[str]:
-    return csv_domains(consts.enamad_url, 2)
+    return local_csv_domains(consts.enamad_websites_path, "domain_address", "Enamad")
 
 
 def iwmf() -> set[str]:
