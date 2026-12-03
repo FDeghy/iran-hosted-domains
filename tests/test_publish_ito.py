@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from scripts import publish_ito
+from scripts import publish_csv, publish_ito
 
 
 class PublisherTests(unittest.TestCase):
@@ -39,7 +39,7 @@ class PublisherTests(unittest.TestCase):
 
             with (
                 patch.object(publish_ito, "__file__", str(repo / "scripts" / "publish_ito.py")),
-                patch.object(publish_ito, "git", side_effect=git),
+                patch.object(publish_csv, "git", side_effect=git),
                 patch.object(publish_ito.subprocess, "run", side_effect=scrape) as run,
                 patch.object(sys, "argv", ["publish_ito.py", "--branch", "main", "--workers", "8"]),
             ):
@@ -67,7 +67,7 @@ class PublisherTests(unittest.TestCase):
 
             with (
                 patch.object(publish_ito, "__file__", str(repo / "scripts" / "publish_ito.py")),
-                patch.object(publish_ito, "git") as git,
+                patch.object(publish_csv, "git") as git,
                 patch.object(publish_ito.subprocess, "run", side_effect=fail_scrape),
                 patch.object(sys, "argv", ["publish_ito.py"]),
             ):
@@ -84,7 +84,7 @@ class PublisherTests(unittest.TestCase):
             with self.subTest(options=options), TemporaryDirectory() as directory:
                 with (
                     patch.object(publish_ito, "__file__", str(Path(directory) / "scripts" / "publish_ito.py")),
-                    patch.object(publish_ito, "git") as git,
+                    patch.object(publish_csv, "git") as git,
                     patch.object(publish_ito.subprocess, "run",
                                  side_effect=subprocess.CalledProcessError(1, ["scraper"])) as run,
                     patch.object(sys, "argv", ["publish_ito.py", *options]),
@@ -104,7 +104,7 @@ class PublisherTests(unittest.TestCase):
                 self.subTest(workers=workers),
                 patch.object(sys, "argv", ["publish_ito.py", "--workers", workers]),
                 patch.object(publish_ito.subprocess, "run") as run,
-                patch.object(publish_ito, "git") as git,
+                patch.object(publish_csv, "git") as git,
                 redirect_stderr(io.StringIO()),
             ):
                 with self.assertRaises(SystemExit) as failure:
