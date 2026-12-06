@@ -5,12 +5,14 @@ import sqlite3
 
 
 class ExportCheckpoint:
-    def __init__(self, output, start_page, max_pages, fields, source, *, restart=False):
+    def __init__(self, output, start_page, max_pages, fields, source, *, restart=False,
+                 allow_empty_pages=False):
         self.path = output.with_name(output.name + ".resume.sqlite3")
         self.start_page = start_page
         self.max_pages = max_pages
         self.fields = fields
         self.restart = restart
+        self.allow_empty_pages = allow_empty_pages
         self.config = json.dumps({"version": 1, "output": str(output.resolve()),
                                   "start_page": start_page, "max_pages": max_pages,
                                   "fields": list(fields), "source": source}, sort_keys=True)
@@ -50,6 +52,9 @@ class ExportCheckpoint:
             if count and (first != self.start_page or last != self.next_page - 1
                           or self.total is None or last > self.last_page):
                 raise ValueError(f"Invalid Enamad checkpoint page range: {self.path}")
+            if not self.allow_empty_pages and self.empty_pages():
+                raise ValueError(f"Enamad checkpoint contains confirmed-empty pages: {self.path}. "
+                                 "Use --allow-empty-pages to continue or --restart to recheck them.")
             database.commit()
             return self
         except sqlite3.Error as error:
@@ -71,27 +76,33 @@ class ExportCheckpoint:
     def save(self, page, total, rows):
         if page != self.next_page or not isinstance(total, int) or total < 1:
             raise ValueError(f"Invalid Enamad checkpoint update for page {page}")
-        if (rows and page > total) or (not rows and (page <= total or page == self.start_page)):
+        record_page = bool(rows) or (self.allow_empty_pages and page <= total)
+        if (rows and page > total) or (not record_page and (page <= total or page == self.start_page)):
             raise ValueError(f"Invalid Enamad checkpoint rows for page {page}")
         # A shrinking directory may end before our durable prefix. Retain the
-        # saved data and clamp the end to that prefix, without recording an
-        # empty page or changing the checkpoint format used by existing runs.
+        # saved data and clamp the end to that prefix. An out-of-range empty
+        # response updates only the boundary; opted-in in-range empty pages
+        # are recorded explicitly using the existing checkpoint format.
         total = max(total, page - 1)
         # The data and its completed page number are one durable transaction.
         with self.database:
-            if rows:
+            if record_page:
                 self.database.execute("INSERT INTO pages VALUES (?, ?)",
                                       (page, json.dumps(rows, ensure_ascii=False)))
             self.database.execute("UPDATE state SET total=? WHERE id=1", (total,))
         self.total = total
-        if rows:
+        if record_page:
             self.next_page += 1
+
+    def empty_pages(self):
+        return [page for page, in self.database.execute(
+            "SELECT page FROM pages WHERE rows='[]' ORDER BY page")]
 
     def rows(self):
         for page, data in self.database.execute("SELECT page, rows FROM pages ORDER BY page"):
             try:
                 rows = json.loads(data)
-                if (not isinstance(rows, list) or not rows or any(
+                if (not isinstance(rows, list) or (not rows and not self.allow_empty_pages) or any(
                         not isinstance(row, list) or len(row) != len(self.fields) for row in rows)):
                     raise ValueError("Invalid row layout")
             except ValueError as error:

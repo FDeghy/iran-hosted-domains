@@ -103,7 +103,44 @@ or worker cancellation interrupts backoff. Other HTTP errors, explicit server
 rejections and local OCR/configuration errors stop immediately. A server
 response that remains malformed after four attempts also stops; it keeps the checkpoint and identifies
 the actual page, endpoint/status when available, and attempt count in the error.
-It never skips a failed page to publish an incomplete export.
+By default, it never skips a failed page to publish an incomplete export.
+
+### Persistently empty pages inside the directory
+
+The live server can return a successful `result=1` response with an empty
+`applicantDomainsList` for a page inside its reported range, while neighboring
+pages contain listings. This was observed on page 7529: pages 7528 and 7530 had
+30 rows each, but 7529 was empty even with fresh sessions and no-cache requests.
+That is not a reliable end-of-directory signal, and the scraper cannot recover
+records the server does not return.
+
+The default remains strict: retry four times, keep progress and stop. If you
+accept an export with such server-empty pages, add `--allow-empty-pages` to the
+same scraper or publisher command. Keep the existing checkpoint and range;
+`--restart` is not needed.
+
+```powershell
+python scripts/enamad-scraper/publish_enamad.py --workers 8 --allow-empty-pages
+# Or scrape without publishing:
+python scripts/enamad-scraper/scrape_enamad.py --all-pages --workers 8 --allow-empty-pages
+```
+
+With this option, a page must return a valid, successful empty list in **all
+four attempts**, each using a fresh session in CLI mode. The scraper then logs
+a warning, records that page as `[]` in the checkpoint, advances to the next
+page and continues. It does not interpret it as the end or invent CSV rows.
+If the page returns listings during the retries, those rows are saved normally.
+Malformed metadata, missing lists, failed requests, or mixed error/empty results
+are never accepted by this option.
+
+A warning at finalization lists the confirmed-empty page numbers; they remain
+auditable in the checkpoint's `pages` table where `rows='[]'`. These pages may
+represent missing server data, so this option explicitly allows publishing a
+potentially incomplete export. Resuming an unfinished checkpoint containing
+confirmed-empty pages requires the same opt-in. A completed checkpoint is still
+reset on the next fresh scrape; preserve a copy if you need its audit history.
+An entirely empty export never replaces the previous CSV. To recheck recorded
+empty pages with strict validation, start a fresh run with `--restart`.
 
 ### Recognition
 
@@ -144,7 +181,7 @@ scraper with automatic CAPTCHA recognition.
 python scripts/enamad-scraper/publish_enamad.py --branch main
 ```
 
-The publisher also accepts `--workers N` and `--restart` and forwards them to the
+The publisher also accepts `--workers N`, `--restart` and `--allow-empty-pages` and forwards them to the
 scraper. Rerunning the same publisher command resumes its unfinished scrape
 automatically; it only publishes after the full requested export succeeds.
 
