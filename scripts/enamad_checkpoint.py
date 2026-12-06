@@ -69,15 +69,23 @@ class ExportCheckpoint:
                 min(self.total, self.start_page + self.max_pages - 1))
 
     def save(self, page, total, rows):
-        if page != self.next_page or (self.total is not None and total != self.total):
+        if page != self.next_page or not isinstance(total, int) or total < 1:
             raise ValueError(f"Invalid Enamad checkpoint update for page {page}")
+        if (rows and page > total) or (not rows and (page <= total or page == self.start_page)):
+            raise ValueError(f"Invalid Enamad checkpoint rows for page {page}")
+        # A shrinking directory may end before our durable prefix. Retain the
+        # saved data and clamp the end to that prefix, without recording an
+        # empty page or changing the checkpoint format used by existing runs.
+        total = max(total, page - 1)
         # The data and its completed page number are one durable transaction.
         with self.database:
-            self.database.execute("INSERT INTO pages VALUES (?, ?)",
-                                  (page, json.dumps(rows, ensure_ascii=False)))
+            if rows:
+                self.database.execute("INSERT INTO pages VALUES (?, ?)",
+                                      (page, json.dumps(rows, ensure_ascii=False)))
             self.database.execute("UPDATE state SET total=? WHERE id=1", (total,))
         self.total = total
-        self.next_page += 1
+        if rows:
+            self.next_page += 1
 
     def rows(self):
         for page, data in self.database.execute("SELECT page, rows FROM pages ORDER BY page"):

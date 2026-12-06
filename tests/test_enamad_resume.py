@@ -94,16 +94,45 @@ m.export_csv(object(), Path(sys.argv[2]), 1, None, lambda image: "ABCDE")
             self.assertEqual([c.args[1] for c in fetch.call_args_list], [1, 2])
             self.assertEqual(read_domains(output), ["page-1.ir", "page-2.ir"])
 
-    def test_resume_rejects_directory_count_drift(self):
+    def test_resume_follows_new_page_count_without_losing_saved_pages(self):
         with TemporaryDirectory() as directory:
             output = Path(directory) / "list.csv"
             self.interrupt(output)
-            with patch.object(enamad, "fetch_page", return_value=page(3, total=5)), \
-                 self.assertRaisesRegex(ValueError, "page count changed"):
+            with patch.object(enamad, "fetch_page", side_effect=lambda s, n, c, **kw: page(n, 5)) as fetch:
                 enamad.export_csv(Mock(), output, 1, None, Mock())
-            with patch.object(enamad, "fetch_page", side_effect=lambda s, n, c, **kw: page(n)) as fetch:
+            self.assertEqual([c.args[1] for c in fetch.call_args_list], [3, 4, 5])
+            self.assertEqual(read_domains(output), [f"page-{p}.ir" for p in range(1, 6)])
+
+    def test_page_count_change_remains_resumable_after_another_failure(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "list.csv"
+            self.interrupt(output)
+
+            def fetch(session, number, solve, **kwargs):
+                if number == 4:
+                    raise ValueError("bad page 4")
+                return page(number, total=5)
+
+            with patch.object(enamad, "fetch_page", side_effect=fetch), \
+                 self.assertRaisesRegex(ValueError, "bad page 4"):
                 enamad.export_csv(Mock(), output, 1, None, Mock())
-            self.assertEqual([c.args[1] for c in fetch.call_args_list], [3, 4])
+            with patch.object(enamad, "fetch_page", side_effect=lambda s, n, c, **kw: page(n, 5)) as fetch:
+                enamad.export_csv(Mock(), output, 1, None, Mock())
+            self.assertEqual([c.args[1] for c in fetch.call_args_list], [4, 5])
+            self.assertEqual(len(read_domains(output)), 5)
+
+    def test_shrink_below_saved_prefix_keeps_saved_rows_and_can_finalize_again(self):
+        with TemporaryDirectory() as directory:
+            output = Path(directory) / "list.csv"
+            self.interrupt(output)
+            end = {"page": 1, "applicantDomainsList": []}
+            with patch.object(enamad, "fetch_page", return_value=end), \
+                 patch.object(Path, "replace", side_effect=OSError("destination busy")), \
+                 self.assertRaisesRegex(OSError, "destination busy"):
+                enamad.export_csv(Mock(), output, 1, None, Mock())
+            with patch.object(enamad, "fetch_page", side_effect=AssertionError("Unexpected refetch")):
+                enamad.export_csv(Mock(), output, 1, None, Mock())
+            self.assertEqual(read_domains(output), ["page-1.ir", "page-2.ir"])
 
     def test_completed_export_starts_a_fresh_scrape_next_time(self):
         with TemporaryDirectory() as directory:

@@ -164,16 +164,24 @@ def csv_value(value):
     return value
 
 
-def validate_page(payload, page, expected_total=None):
+def validate_page(payload, page):
     try:
-        total_pages = int(payload["page"])
+        value = payload["page"]
+        if isinstance(value, bool) or not isinstance(value, (int, str)):
+            raise ValueError("Page count must be an integer")
+        total_pages = int(value)
     except (KeyError, TypeError, ValueError) as error:
         raise ValueError(f"Invalid page count from Enamad on page {page}") from error
-    if expected_total is not None and total_pages != expected_total:
-        raise ValueError(f"Enamad page count changed on page {page}; use --restart for a fresh export")
+    if total_pages < 1:
+        raise ValueError(f"Invalid page count from Enamad on page {page}")
     rows = payload.get("applicantDomainsList")
-    if page > total_pages or not isinstance(rows, list) or not rows:
+    if not isinstance(rows, list) or (page <= total_pages and not rows):
         raise ValueError(f"Enamad returned no listings for page {page}")
+    if page > total_pages:
+        if rows:
+            raise ValueError(f"Enamad returned listings beyond its page count on page {page}")
+        # A successful, empty response beyond the new end is a terminal page.
+        return total_pages
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("domain_address"), str):
             raise ValueError(f"Invalid listing from Enamad on page {page}")
@@ -186,7 +194,8 @@ def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8, ex
     """Yield validated pages in order, bounding sessions and buffered results.
 
     A supplied session retains the original sequential API. Pass None to use
-    independent page sessions, as the CLI does.
+    independent page sessions, as the CLI does. expected_total is the previous
+    checkpoint estimate, not a fixed snapshot size: the directory is live.
     """
     if workers < 1 or start_page < 1 or (max_pages is not None and max_pages < 1):
         raise ValueError("Workers, start page and page limit must be positive")
@@ -194,7 +203,7 @@ def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8, ex
         workers = 1
     stopped = Event()
 
-    def load(page, expected_total=None):
+    def load(page):
         for attempt in range(MAX_PAGE_RETRIES + 1):
             if stopped.is_set():
                 raise CancelledError("Enamad export stopped")
@@ -209,7 +218,7 @@ def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8, ex
                         page_session.headers.update(
                             {"Referer": DIRECTORY, "X-Requested-With": "XMLHttpRequest"})
                         payload = fetch_page(page_session, page, solve_captcha, stop_event=stopped)
-                validate_page(payload, page, expected_total)
+                validate_page(payload, page)
                 return payload
             except requests.RequestException as error:
                 response = error.response
@@ -227,33 +236,51 @@ def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8, ex
                       f"in {delay:.0f}s after {error}", file=sys.stderr, flush=True)
                 retry_wait(stopped, delay)
 
+    total = expected_total
+    limit = None if max_pages is None else start_page + max_pages - 1
+
+    def observe(payload, page):
+        nonlocal total
+        reported = int(payload["page"])
+        if total is not None and reported != total:
+            print(f"Enamad page count updated: {total} -> {reported} on page {page}; "
+                  "continuing with saved progress", file=sys.stderr, flush=True)
+        total = reported
+        return total if limit is None else min(total, limit)
+
     # Discover the range and close its session before opening worker sessions.
-    first = load(start_page, expected_total)
-    total = int(first["page"])
-    last = total if max_pages is None else min(total, start_page + max_pages - 1)
+    first = load(start_page)
+    if not first["applicantDomainsList"] and expected_total is None:
+        raise ValueError(f"Enamad returned no listings for page {start_page}")
+    last = observe(first, start_page)
     yield start_page, first
-    if last == start_page:
+    if last <= start_page:
         return
     if workers == 1:
-        for page in range(start_page + 1, last + 1):
-            yield page, load(page, total)
+        page = start_page + 1
+        while page <= last:
+            payload = load(page)
+            last = observe(payload, page)
+            yield page, payload
+            page += 1
         return
 
-    pool = ThreadPoolExecutor(max_workers=min(workers, last - start_page),
-                              thread_name_prefix="enamad-page")
+    pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="enamad-page")
     pending = deque()
-    remaining = iter(range(start_page + 1, last + 1))
+    next_page = start_page + 1
     try:
-        for _ in range(min(workers, last - start_page)):
-            page = next(remaining)
-            pending.append((page, pool.submit(load, page, total)))
-        while pending:
+        while True:
+            while len(pending) < workers and next_page <= last:
+                pending.append((next_page, pool.submit(load, next_page)))
+                next_page += 1
+            if not pending or pending[0][0] > last:
+                break
             page, future = pending.popleft()
             payload = future.result()
+            last = observe(payload, page)
             yield page, payload
-            next_page = next(remaining, None)
-            if next_page is not None:
-                pending.append((next_page, pool.submit(load, next_page, total)))
+            if page >= last:
+                break
     finally:
         stopped.set()
         for _, future in pending:
@@ -280,16 +307,19 @@ def export_csv(session, output, start_page, max_pages, solve_captcha, *, workers
             else:
                 print(f"Enamad checkpoint: {checkpoint.path}", file=sys.stderr, flush=True)
             if last_page is None or next_page <= last_page:
-                remaining = None if last_page is None and max_pages is None else (
-                    start_page + max_pages - next_page if last_page is None else
-                    last_page - next_page + 1)
+                # Only the user's explicit limit is fixed. A checkpoint's page
+                # count must not turn --all-pages into a stale finite limit.
+                remaining = None if max_pages is None else start_page + max_pages - next_page
                 with closing(scrape_pages(session, next_page, remaining, solve_captcha,
                                           workers=workers, expected_total=checkpoint.total)) as pages:
                     for page, payload in pages:
                         rows = [[csv_value(row.get(field)) for field in FIELDS]
                                 for row in payload["applicantDomainsList"]]
                         checkpoint.save(page, int(payload["page"]), rows)
-                        print(f"Enamad page {page} saved; next page: {checkpoint.next_page}",
+                        message = (f"Enamad page {page} saved; next page: {checkpoint.next_page}" if rows
+                                   else f"Enamad directory now ends before page {page}; "
+                                        "keeping previously saved rows")
+                        print(message,
                               file=sys.stderr, flush=True)
             with NamedTemporaryFile(
                 mode="w", encoding="utf-8-sig", newline="", dir=output.parent,

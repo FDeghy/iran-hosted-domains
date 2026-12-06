@@ -29,7 +29,10 @@ The first requested page discovers the total before the remaining pages are
 scheduled. Every page owns a fresh session, cookie jar and CAPTCHA token.
 At most `--workers` sessions are active and only a bounded window of pages is
 queued. Results are written in page order even when requests finish out of
-order. A changed page count aborts the export so the previous CSV is retained.
+order. Page-count changes are logged and scheduling follows the latest valid
+response: growth adds pages and shrinkage stops unnecessary requests. An explicit
+`--max-pages` limit is always respected. Already queued requests beyond a new end
+are cancelled or ignored; their results are not added to the CSV.
 On failure, queued work is cancelled and running sessions close after their
 current request (bounded by the 30-second request timeout).
 
@@ -46,16 +49,25 @@ python scripts/enamad-scraper/scrape_enamad.py --start-page 2 --max-pages 10 --w
 
 Rerun the same command after a crash, Ctrl+C, terminal closure or network/server
 failure. The scraper resumes at the first page after the committed contiguous
-prefix; it does not append duplicate rows. Out-of-order worker results that had
+prefix; it does not append the same checkpoint page twice. Out-of-order worker results that had
 not yet been committed are fetched again. The log prints `Enamad page N saved;
 next page: N+1` only after that page's transaction commits. CAPTCHA-attempt log
 lines indicate requests in progress, not saved pages.
 
 Keep the output path, `--start-page`, and `--max-pages`/`--all-pages` settings
 unchanged when resuming. `--workers` and manual/automatic recognition may change.
-If the directory's total page count has changed since the checkpoint, the
-scraper stops rather than mixing page ranges silently. Use `--restart` to
-explicitly discard progress and start a fresh snapshot.
+The directory's total page count may change during a run or between attempts.
+This does not require `--restart`: the scraper retains committed pages, updates
+the checkpoint estimate and continues. If the next page is now beyond the
+directory end, a successful empty response finishes the export while retaining
+saved rows. Empty/malformed responses within the reported range still fail.
+Existing checkpoints from earlier versions can be resumed with the same command.
+Use `--restart` only to explicitly discard progress and start a fresh export.
+
+Enamad provides live page-based listings rather than an immutable snapshot.
+Listings can move between pages while the export runs, so count adaptation
+cannot guarantee a point-in-time snapshot. Previously saved rows are retained
+even if the directory later shrinks.
 
 ```powershell
 # Initial run and resume use exactly the same command.

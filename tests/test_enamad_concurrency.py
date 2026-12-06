@@ -116,9 +116,8 @@ class EnamadConcurrencyTests(unittest.TestCase):
             self.assertEqual([page for page, _ in pages], expected)
             self.assertEqual(sorted(s.pages[0] for s in sessions.items), expected)
 
-    def test_failure_or_count_drift_preserves_csv_and_closes_sessions(self):
-        for options, message in (({"fail_page": 3}, "bad page 3"),
-                                 ({"drift_page": 3}, "page count changed")):
+    def test_failure_preserves_csv_and_closes_sessions(self):
+        for options, message in (({"fail_page": 3}, "bad page 3"),):
             sessions = Sessions(**options)
             with TemporaryDirectory() as directory, \
                  patch.object(enamad.requests, "Session", side_effect=sessions):
@@ -131,6 +130,18 @@ class EnamadConcurrencyTests(unittest.TestCase):
                                  {output, output.with_name("list.csv.resume.sqlite3")})
             self.assertTrue(all(s.closed for s in sessions.items))
             self.assertLessEqual(sessions.peak, 2)
+
+    def test_count_fluctuation_does_not_abort_or_duplicate_pages(self):
+        sessions = Sessions(total=6, drift_page=3)
+        with TemporaryDirectory() as directory, \
+             patch.object(enamad.requests, "Session", side_effect=sessions):
+            output = Path(directory) / "list.csv"
+            self.assertEqual(enamad.export_csv(None, output, 1, None, bytes.decode, workers=3), 6)
+        requested = [s.pages[0] for s in sessions.items if s.pages]
+        self.assertTrue(all(requested.count(p) == 1 for p in range(1, 7)))
+        self.assertEqual(len(requested), len(set(requested)))
+        self.assertTrue(set(requested) <= set(range(1, 8)))
+        self.assertTrue(all(s.closed for s in sessions.items))
 
     def test_closing_generator_cancels_bounded_pending_work(self):
         sessions = Sessions(total=1000)
