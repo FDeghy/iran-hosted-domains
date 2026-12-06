@@ -11,6 +11,41 @@ from scripts import publish_csv, publish_ito
 
 
 class PublisherTests(unittest.TestCase):
+    def test_messengers_only_selects_scraper_saved_files_and_publication(self):
+        with TemporaryDirectory() as directory:
+            repo = Path(directory)
+            saved_csv = repo / 'output' / 'ito-messengers.csv'
+            website_csv = repo / 'output' / 'ito-websites.csv'
+            website_csv.parent.mkdir()
+            website_csv.write_bytes(b'website export')
+
+            def scrape(command, *, check):
+                self.assertEqual(Path(command[1]).name, 'scrape_ito_messengers.py')
+                self.assertEqual(command[command.index('--workers') + 1], '3')
+                self.assertIn('--manual-captcha', command)
+                output = Path(command[command.index('--output') + 1])
+                self.assertEqual(output.name, 'ito-messengers.csv')
+                output.write_bytes(b'messenger export')
+                output.with_suffix('.queries.json').write_text('{"complete": true}', encoding='utf-8')
+
+            with (
+                patch.object(publish_ito, '__file__', str(repo / 'scripts' / 'publish_ito.py')),
+                patch.object(publish_ito, 'publish_csv') as publish,
+                patch.object(publish_ito.subprocess, 'run', side_effect=scrape) as run,
+                patch.object(sys, 'argv', ['publish_ito.py', '--messengers-only',
+                                         '--workers', '3', '--manual-captcha']),
+            ):
+                publish_ito.main()
+                self.assertEqual(saved_csv.read_bytes(), b'messenger export')
+                self.assertTrue(saved_csv.with_suffix('.queries.json').is_file())
+                self.assertEqual(website_csv.read_bytes(), b'website export')
+                publish.assert_called_once_with(repo, saved_csv, None, 'Update ITO messenger list')
+                publish.reset_mock()
+                sys.argv = ['publish_ito.py', '--messengers-only', '--publish-only', '--branch', 'main']
+                publish_ito.main()
+                run.assert_called_once()
+                publish.assert_called_once_with(repo, saved_csv, 'main', 'Update ITO messenger list')
+
     def test_completed_csv_survives_failed_push_and_can_be_retried(self):
         csv = "WebsiteURL,IP\nhttps://example.ir,192.0.2.1\n"
         with TemporaryDirectory() as directory:

@@ -26,6 +26,20 @@ sequentially in the calling thread, with a fresh session for each page.
 
 ## Messenger IP export
 
+To scrape and publish only the messenger list:
+
+```powershell
+python -X utf8 scripts/publish_ito.py --messengers-only --workers 8 --branch main
+```
+
+The completed CSV is saved as `output/ito-messengers.csv`, and its query report
+as `output/ito-messengers.queries.json`. Only the CSV is published to the root of
+the target branch. Website scraping is skipped. To retry a failed publication
+without scraping again, add `--publish-only` while keeping `--messengers-only`.
+Without `--messengers-only`, the publisher continues to export website records.
+
+To scrape locally without publishing:
+
 ```powershell
 python -X utf8 scripts/scrape_ito_messengers.py --workers 8
 ```
