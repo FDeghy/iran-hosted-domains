@@ -36,6 +36,10 @@ class NonJsonResponseError(requests.RequestException):
     """The directory returned an empty/error page instead of its JSON API."""
 
 
+class InvalidPageResponseError(ValueError):
+    """JSON was decoded, but the server response cannot be used safely."""
+
+
 def retry_wait(stopped, delay):
     if stopped.wait(delay):
         raise CancelledError("Enamad export stopped during retry backoff")
@@ -72,7 +76,8 @@ def post_json(session, endpoint, *, stop_event=None, **kwargs):
                 f"(Content-Type: {content_type}; {len(reply.content)} bytes)", response=reply
             ) from error
     if not isinstance(payload, dict):
-        raise ValueError(f"{endpoint} returned an unexpected response")
+        raise InvalidPageResponseError(
+            f"{endpoint} returned {type(payload).__name__}; expected a JSON object")
     return payload
 
 
@@ -101,7 +106,7 @@ def fetch_page(session, page, solve_captcha, *, stop_event=None):
 
     def submit(token):
         if not isinstance(token, str) or not token:
-            raise ValueError(f"Enamad returned no CAPTCHA token for page {page}")
+            raise InvalidPageResponseError(f"Enamad returned no CAPTCHA token for page {page}")
         return post_json(session, "getDomainList", data=dict(data, token=token, cptToken=token),
                          stop_event=stop_event)
 
@@ -112,10 +117,15 @@ def fetch_page(session, page, solve_captcha, *, stop_event=None):
             challenge = post_json(session, "refreshCapt", headers=headers, stop_event=stop_event)
             encoded = challenge.get("captha")
             if not isinstance(encoded, str) or not encoded:
-                raise ValueError(f"Enamad returned no CAPTCHA image for page {page}")
+                raise InvalidPageResponseError(f"Enamad returned no CAPTCHA image for page {page}")
             print(f"Enamad page {page}: CAPTCHA attempt {attempt}/{MAX_CAPTCHA_ATTEMPTS}",
                   file=sys.stderr)
-            data["Capt"] = solve_captcha(base64.b64decode(encoded, validate=True))
+            try:
+                image = base64.b64decode(encoded, validate=True)
+            except ValueError as error:
+                raise InvalidPageResponseError(
+                    f"refreshCapt returned invalid CAPTCHA encoding for page {page}") from error
+            data["Capt"] = solve_captcha(image)
             if not data["Capt"]:
                 print("No CAPTCHA text recognized. Requesting a fresh image.", file=sys.stderr)
                 continue
@@ -165,28 +175,32 @@ def csv_value(value):
 
 
 def validate_page(payload, page):
+    value = payload.get("page", "<missing>")
     try:
-        value = payload["page"]
         if isinstance(value, bool) or not isinstance(value, (int, str)):
             raise ValueError("Page count must be an integer")
         total_pages = int(value)
-    except (KeyError, TypeError, ValueError) as error:
-        raise ValueError(f"Invalid page count from Enamad on page {page}") from error
-    if total_pages < 1:
-        raise ValueError(f"Invalid page count from Enamad on page {page}")
+        if total_pages < 1:
+            raise ValueError("Page count must be positive")
+    except (TypeError, ValueError) as error:
+        raise InvalidPageResponseError(
+            f"Invalid page count from Enamad on page {page}: "
+            f"getDomainList.page={repr(value)[:120]} ({type(value).__name__}); "
+            "expected a positive integer") from error
     rows = payload.get("applicantDomainsList")
     if not isinstance(rows, list) or (page <= total_pages and not rows):
-        raise ValueError(f"Enamad returned no listings for page {page}")
+        raise InvalidPageResponseError(f"Enamad returned no listings for page {page}")
     if page > total_pages:
         if rows:
-            raise ValueError(f"Enamad returned listings beyond its page count on page {page}")
+            raise InvalidPageResponseError(
+                f"Enamad returned listings beyond its page count on page {page}")
         # A successful, empty response beyond the new end is a terminal page.
         return total_pages
     for row in rows:
         if not isinstance(row, dict) or not isinstance(row.get("domain_address"), str):
-            raise ValueError(f"Invalid listing from Enamad on page {page}")
+            raise InvalidPageResponseError(f"Invalid listing from Enamad on page {page}")
         if not row["domain_address"].strip():
-            raise ValueError(f"Missing domain address from Enamad on page {page}")
+            raise InvalidPageResponseError(f"Missing domain address from Enamad on page {page}")
     return total_pages
 
 
@@ -220,10 +234,10 @@ def scrape_pages(session, start_page, max_pages, solve_captcha, *, workers=8, ex
                         payload = fetch_page(page_session, page, solve_captcha, stop_event=stopped)
                 validate_page(payload, page)
                 return payload
-            except requests.RequestException as error:
-                response = error.response
-                transient = isinstance(error, (NonJsonResponseError, requests.Timeout,
-                                               requests.ConnectionError)) or (
+            except (requests.RequestException, InvalidPageResponseError) as error:
+                response = getattr(error, "response", None)
+                transient = isinstance(error, (NonJsonResponseError, InvalidPageResponseError,
+                                               requests.Timeout, requests.ConnectionError)) or (
                     response is not None and (response.status_code in (408, 429)
                                               or 500 <= response.status_code < 600))
                 if not transient:

@@ -11,7 +11,7 @@ class LivePaginationTests(unittest.TestCase):
     def export(self, fetch, workers=1, limit=None):
         with TemporaryDirectory() as directory, \
              patch.object(enamad, "fetch_page", side_effect=fetch) as requested, \
-             patch.object(enamad.requests, "Session"):
+             patch.object(enamad.requests, "Session"), patch.object(enamad, "retry_wait"):
             output = Path(directory) / "list.csv"
             enamad.export_csv(None, output, 1, limit, Mock(), workers=workers)
             return read_domains(output), [c.args[1] for c in requested.call_args_list]

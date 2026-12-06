@@ -60,7 +60,8 @@ The directory's total page count may change during a run or between attempts.
 This does not require `--restart`: the scraper retains committed pages, updates
 the checkpoint estimate and continues. If the next page is now beyond the
 directory end, a successful empty response finishes the export while retaining
-saved rows. Empty/malformed responses within the reported range still fail.
+saved rows. Empty/malformed responses within the reported range are retried;
+they are never treated as a successful end of the directory.
 Existing checkpoints from earlier versions can be resumed with the same command.
 Use `--restart` only to explicitly discard progress and start a fresh export.
 
@@ -88,12 +89,19 @@ from older versions that deleted their temporary CSV cannot be reconstructed.
 
 ### Temporary server failures
 
-Timeouts, connection failures, HTTP 408/429/5xx, and empty or non-JSON API
-responses retry the whole page up to three times (four attempts in total).
+Timeouts, connection failures, HTTP 408/429/5xx, empty/non-JSON API responses,
+and unusable JSON responses retry the whole page up to three times (four
+attempts in total). The latter includes missing/invalid page counts, malformed
+listing rows, and incomplete or invalidly encoded CAPTCHA challenges. A page
+count must still be a positive integer; a bad value is not replaced with the
+cached count and cannot advance the checkpoint. Errors include the actual
+`getDomainList.page` value and its type to distinguish missing, null, zero, and
+malformed responses.
 Each retry opens a new session and obtains fresh CAPTCHA tokens. Backoff starts
 at 2, 4 and 8 seconds, honoring a longer `Retry-After` delay when present. Ctrl+C
-or worker cancellation interrupts backoff. Other HTTP errors and invalid listing
-data stop immediately. A permanent failure keeps the checkpoint and identifies
+or worker cancellation interrupts backoff. Other HTTP errors, explicit server
+rejections and local OCR/configuration errors stop immediately. A server
+response that remains malformed after four attempts also stops; it keeps the checkpoint and identifies
 the actual page, endpoint/status when available, and attempt count in the error.
 It never skips a failed page to publish an incomplete export.
 
