@@ -1,0 +1,125 @@
+{
+  "reviewed_on": "2026-12-06",
+  "notes": "Discovery catalog, not an approval list. current-source means an official page was available, not a verified working messaging account. Historical and uncertain names are searched but their domains are not resolved. Social networks with messaging are included as candidates.",
+  "services": [
+    {
+      "name": "سروش پلاس",
+      "aliases": ["سروش", "سروش‌پلاس", "سروش+", "Soroush", "Splus"],
+      "status": "current-source",
+      "domains": ["soroushplus.com", "splus.ir", "web.splus.ir"],
+      "sources": ["https://soroushplus.com/", "https://splus.ir/"]
+    },
+    {
+      "name": "روبیکا",
+      "aliases": ["روبيکا", "Rubika"],
+      "status": "current-source",
+      "domains": ["rubika.ir", "web.rubika.ir", "sourceup1.iranlms.ir", "cdnu5.iranlms.ir"],
+      "sources": ["https://rubika.ir/"],
+      "notes": "Official site links these web and asset hosts. Shared/CDN IPs are search seeds only; no infrastructure ownership is inferred."
+    },
+    {
+      "name": "شاد",
+      "aliases": ["Shad"],
+      "status": "unverified-current",
+      "sources": ["https://shad.ir/"],
+      "notes": "Requested service; official site was inaccessible during web research."
+    },
+    {
+      "name": "آی گپ",
+      "aliases": ["آیگپ", "آی‌گپ", "آي گپ", "iGap"],
+      "status": "reference",
+      "sources": ["https://raw.githubusercontent.com/Chocolate4U/ito.gov.ir-Mirror/main/data/Messengers.csv"]
+    },
+    {
+      "name": "ویراستی",
+      "aliases": ["ویرا"],
+      "status": "reference",
+      "sources": ["https://raw.githubusercontent.com/Chocolate4U/ito.gov.ir-Mirror/main/data/Messengers.csv"],
+      "notes": "Short substring used to discover name variants; returned names remain unchanged."
+    },
+    {
+      "name": "چتزی",
+      "aliases": ["چت زی", "چت‌زی", "Chatzy"],
+      "status": "current-source",
+      "domains": [],
+      "sources": ["https://cafebazaar.ir/app/ir.chatzy.messenger", "https://play.google.com/store/apps/details?id=ir.chatzy.messenger"],
+      "notes": "Package identity distinguishes it from unrelated Chatzi/Chatzy services."
+    },
+    {
+      "name": "بالونت",
+      "aliases": ["Balonet"],
+      "status": "current-source",
+      "domains": ["balonet.net", "web.balonet.net"],
+      "sources": ["https://balonet.net/", "https://cafebazaar.ir/app/link.zamin.balonet"],
+      "notes": "Organizational/team messenger."
+    },
+    {
+      "name": "ویسگون",
+      "aliases": ["Wisgoon"],
+      "status": "current-source",
+      "domains": ["wisgoon.com", "web.wisgoon.com"],
+      "sources": ["https://wisgoon.com/"],
+      "notes": "Social network with private messaging, included as a discovery candidate."
+    },
+    {
+      "name": "کمان",
+      "aliases": [],
+      "status": "historical-listing",
+      "sources": ["https://cafebazaar.ir/app/com.kamanapp.messenger"],
+      "notes": "Developer listing last updated in 1397; present operation unverified."
+    },
+    {
+      "name": "هدهد",
+      "aliases": [],
+      "status": "historical-listing",
+      "sources": ["https://certfa.com/lab/android-app/sha1/f05482e65b3fe7a70e69d2d9701c5a939312e363/", "https://khoobo.com/iranian-messengers/"],
+      "notes": "SMS-based messenger; not assumed to be an internet messenger. Last listed app update 1399."
+    },
+    {
+      "name": "بیسفون",
+      "aliases": ["بیسفون پلاس", "بیس فون", "Bisphone"],
+      "status": "historical",
+      "sources": ["https://ir.linkedin.com/company/bisphone", "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"],
+      "notes": "Historical messenger; no current domain/IP ownership inferred."
+    },
+    {
+      "name": "ساینا",
+      "aliases": [],
+      "status": "historical",
+      "sources": ["https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"],
+      "notes": "Historical reporting includes an interview with the Saina operator."
+    },
+    {
+      "name": "فانوس",
+      "aliases": [],
+      "status": "historical",
+      "sources": ["https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"]
+    },
+    {
+      "name": "سلام",
+      "aliases": [],
+      "status": "historical",
+      "sources": ["https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"],
+      "notes": "Historical Iranian messenger; not associated with unrelated current Salam domains."
+    },
+    {
+      "name": "هورسا",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": ["https://hoorsa.com.atlaq.com/", "https://t.me/s/borazjansalam/79262"],
+      "notes": "Third-party discovery evidence only; official site inaccessible, current operation unverified."
+    },
+    {
+      "name": "رینگ",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": ["https://khoobo.com/iranian-messengers/"]
+    },
+    {
+      "name": "آیوا",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": ["https://khoobo.com/iranian-messengers/"]
+    }
+  ]
+}

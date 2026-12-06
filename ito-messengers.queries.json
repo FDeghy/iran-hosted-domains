@@ -1,0 +1,1609 @@
+{
+  "reference_url": "https://raw.githubusercontent.com/Chocolate4U/ito.gov.ir-Mirror/main/data/Messengers.csv",
+  "reference_text_sha256": "ed6125bfc325c0f53727ec7627f2b6ae73a4d717c74c56058a573cbf84fcdbd6",
+  "source_url": "https://eservices.ito.gov.ir/Page/IPListMessenger",
+  "started_at": "2026-12-06T15:56:46.528971+00:00",
+  "complete": true,
+  "names": [
+    "Balonet",
+    "Bisphone",
+    "Chatzy",
+    "Rubika",
+    "Shad",
+    "Soroush",
+    "Splus",
+    "Wisgoon",
+    "iGap",
+    "آي گپ",
+    "آی گپ",
+    "آیوا",
+    "آیگپ",
+    "آی‌گپ",
+    "اسکای روم",
+    "ایتا",
+    "بالونت",
+    "بله",
+    "بیس فون",
+    "بیسفون",
+    "بیسفون پلاس",
+    "روبيکا",
+    "روبیکا",
+    "رینگ",
+    "ساینا",
+    "سروش",
+    "سروش پلاس",
+    "سروش+",
+    "سروش‌پلاس",
+    "سلام",
+    "شاد",
+    "فانوس",
+    "قرار",
+    "نوا",
+    "هدهد",
+    "هورسا",
+    "ویرا",
+    "ویراستی",
+    "ویسگون",
+    "چت زی",
+    "چتزی",
+    "چت‌زی",
+    "کسبینو",
+    "کمان",
+    "گپ"
+  ],
+  "coverage": "Sourced names, aliases, reference and DNS IP seeds; not an exhaustive registry. DNS and reference data are not approval evidence.",
+  "catalog": [
+    {
+      "name": "سروش پلاس",
+      "aliases": [
+        "سروش",
+        "سروش‌پلاس",
+        "سروش+",
+        "Soroush",
+        "Splus"
+      ],
+      "status": "current-source",
+      "domains": [
+        "soroushplus.com",
+        "splus.ir",
+        "web.splus.ir"
+      ],
+      "sources": [
+        "https://soroushplus.com/",
+        "https://splus.ir/"
+      ]
+    },
+    {
+      "name": "روبیکا",
+      "aliases": [
+        "روبيکا",
+        "Rubika"
+      ],
+      "status": "current-source",
+      "domains": [
+        "rubika.ir",
+        "web.rubika.ir",
+        "sourceup1.iranlms.ir",
+        "cdnu5.iranlms.ir"
+      ],
+      "sources": [
+        "https://rubika.ir/"
+      ],
+      "notes": "Official site links these web and asset hosts. Shared/CDN IPs are search seeds only; no infrastructure ownership is inferred."
+    },
+    {
+      "name": "شاد",
+      "aliases": [
+        "Shad"
+      ],
+      "status": "unverified-current",
+      "sources": [
+        "https://shad.ir/"
+      ],
+      "notes": "Requested service; official site was inaccessible during web research."
+    },
+    {
+      "name": "آی گپ",
+      "aliases": [
+        "آیگپ",
+        "آی‌گپ",
+        "آي گپ",
+        "iGap"
+      ],
+      "status": "reference",
+      "sources": [
+        "https://raw.githubusercontent.com/Chocolate4U/ito.gov.ir-Mirror/main/data/Messengers.csv"
+      ]
+    },
+    {
+      "name": "ویراستی",
+      "aliases": [
+        "ویرا"
+      ],
+      "status": "reference",
+      "sources": [
+        "https://raw.githubusercontent.com/Chocolate4U/ito.gov.ir-Mirror/main/data/Messengers.csv"
+      ],
+      "notes": "Short substring used to discover name variants; returned names remain unchanged."
+    },
+    {
+      "name": "چتزی",
+      "aliases": [
+        "چت زی",
+        "چت‌زی",
+        "Chatzy"
+      ],
+      "status": "current-source",
+      "domains": [],
+      "sources": [
+        "https://cafebazaar.ir/app/ir.chatzy.messenger",
+        "https://play.google.com/store/apps/details?id=ir.chatzy.messenger"
+      ],
+      "notes": "Package identity distinguishes it from unrelated Chatzi/Chatzy services."
+    },
+    {
+      "name": "بالونت",
+      "aliases": [
+        "Balonet"
+      ],
+      "status": "current-source",
+      "domains": [
+        "balonet.net",
+        "web.balonet.net"
+      ],
+      "sources": [
+        "https://balonet.net/",
+        "https://cafebazaar.ir/app/link.zamin.balonet"
+      ],
+      "notes": "Organizational/team messenger."
+    },
+    {
+      "name": "ویسگون",
+      "aliases": [
+        "Wisgoon"
+      ],
+      "status": "current-source",
+      "domains": [
+        "wisgoon.com",
+        "web.wisgoon.com"
+      ],
+      "sources": [
+        "https://wisgoon.com/"
+      ],
+      "notes": "Social network with private messaging, included as a discovery candidate."
+    },
+    {
+      "name": "کمان",
+      "aliases": [],
+      "status": "historical-listing",
+      "sources": [
+        "https://cafebazaar.ir/app/com.kamanapp.messenger"
+      ],
+      "notes": "Developer listing last updated in 1397; present operation unverified."
+    },
+    {
+      "name": "هدهد",
+      "aliases": [],
+      "status": "historical-listing",
+      "sources": [
+        "https://certfa.com/lab/android-app/sha1/f05482e65b3fe7a70e69d2d9701c5a939312e363/",
+        "https://khoobo.com/iranian-messengers/"
+      ],
+      "notes": "SMS-based messenger; not assumed to be an internet messenger. Last listed app update 1399."
+    },
+    {
+      "name": "بیسفون",
+      "aliases": [
+        "بیسفون پلاس",
+        "بیس فون",
+        "Bisphone"
+      ],
+      "status": "historical",
+      "sources": [
+        "https://ir.linkedin.com/company/bisphone",
+        "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"
+      ],
+      "notes": "Historical messenger; no current domain/IP ownership inferred."
+    },
+    {
+      "name": "ساینا",
+      "aliases": [],
+      "status": "historical",
+      "sources": [
+        "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"
+      ],
+      "notes": "Historical reporting includes an interview with the Saina operator."
+    },
+    {
+      "name": "فانوس",
+      "aliases": [],
+      "status": "historical",
+      "sources": [
+        "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"
+      ]
+    },
+    {
+      "name": "سلام",
+      "aliases": [],
+      "status": "historical",
+      "sources": [
+        "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"
+      ],
+      "notes": "Historical Iranian messenger; not associated with unrelated current Salam domains."
+    },
+    {
+      "name": "هورسا",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": [
+        "https://hoorsa.com.atlaq.com/",
+        "https://t.me/s/borazjansalam/79262"
+      ],
+      "notes": "Third-party discovery evidence only; official site inaccessible, current operation unverified."
+    },
+    {
+      "name": "رینگ",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": [
+        "https://khoobo.com/iranian-messengers/"
+      ]
+    },
+    {
+      "name": "آیوا",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": [
+        "https://khoobo.com/iranian-messengers/"
+      ]
+    }
+  ],
+  "dns_observations": [
+    {
+      "name": "سروش پلاس",
+      "domain": "soroushplus.com",
+      "sources": [
+        "https://soroushplus.com/",
+        "https://splus.ir/"
+      ],
+      "observed_at": "2026-12-06T15:56:45.371220+00:00",
+      "addresses": [
+        "185.60.137.146"
+      ]
+    },
+    {
+      "name": "سروش پلاس",
+      "domain": "splus.ir",
+      "sources": [
+        "https://soroushplus.com/",
+        "https://splus.ir/"
+      ],
+      "observed_at": "2026-12-06T15:56:45.458116+00:00",
+      "addresses": [
+        "185.60.137.26"
+      ]
+    },
+    {
+      "name": "سروش پلاس",
+      "domain": "web.splus.ir",
+      "sources": [
+        "https://soroushplus.com/",
+        "https://splus.ir/"
+      ],
+      "observed_at": "2026-12-06T15:56:45.550255+00:00",
+      "addresses": [
+        "185.60.137.26"
+      ]
+    },
+    {
+      "name": "روبیکا",
+      "domain": "rubika.ir",
+      "sources": [
+        "https://rubika.ir/"
+      ],
+      "observed_at": "2026-12-06T15:56:45.646160+00:00",
+      "addresses": [
+        "5.106.8.151"
+      ]
+    },
+    {
+      "name": "روبیکا",
+      "domain": "web.rubika.ir",
+      "sources": [
+        "https://rubika.ir/"
+      ],
+      "observed_at": "2026-12-06T15:56:45.728062+00:00",
+      "addresses": [
+        "5.106.6.127"
+      ]
+    },
+    {
+      "name": "روبیکا",
+      "domain": "sourceup1.iranlms.ir",
+      "sources": [
+        "https://rubika.ir/"
+      ],
+      "observed_at": "2026-12-06T15:56:45.812543+00:00",
+      "addresses": [
+        "5.106.6.84"
+      ]
+    },
+    {
+      "name": "روبیکا",
+      "domain": "cdnu5.iranlms.ir",
+      "sources": [
+        "https://rubika.ir/"
+      ],
+      "observed_at": "2026-12-06T15:56:45.896900+00:00",
+      "addresses": [
+        "5.106.10.85"
+      ]
+    },
+    {
+      "name": "بالونت",
+      "domain": "balonet.net",
+      "sources": [
+        "https://balonet.net/",
+        "https://cafebazaar.ir/app/link.zamin.balonet"
+      ],
+      "observed_at": "2026-12-06T15:56:45.979340+00:00",
+      "addresses": [
+        "45.129.38.232"
+      ]
+    },
+    {
+      "name": "بالونت",
+      "domain": "web.balonet.net",
+      "sources": [
+        "https://balonet.net/",
+        "https://cafebazaar.ir/app/link.zamin.balonet"
+      ],
+      "observed_at": "2026-12-06T15:56:46.210168+00:00",
+      "addresses": [
+        "45.129.38.213"
+      ]
+    },
+    {
+      "name": "ویسگون",
+      "domain": "wisgoon.com",
+      "sources": [
+        "https://wisgoon.com/"
+      ],
+      "observed_at": "2026-12-06T15:56:46.339453+00:00",
+      "addresses": [
+        "5.160.196.220"
+      ]
+    },
+    {
+      "name": "ویسگون",
+      "domain": "web.wisgoon.com",
+      "sources": [
+        "https://wisgoon.com/"
+      ],
+      "observed_at": "2026-12-06T15:56:46.424239+00:00",
+      "addresses": [
+        "5.160.196.219"
+      ]
+    }
+  ],
+  "queries": [
+    {
+      "name": "Balonet",
+      "field": "WebsiteName",
+      "value": "Balonet",
+      "reason": "name",
+      "id": "query-001",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "Bisphone",
+      "field": "WebsiteName",
+      "value": "Bisphone",
+      "reason": "name",
+      "id": "query-002",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "Chatzy",
+      "field": "WebsiteName",
+      "value": "Chatzy",
+      "reason": "name",
+      "id": "query-003",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "Rubika",
+      "field": "WebsiteName",
+      "value": "Rubika",
+      "reason": "name",
+      "id": "query-004",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "Shad",
+      "field": "WebsiteName",
+      "value": "Shad",
+      "reason": "name",
+      "id": "query-005",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "Soroush",
+      "field": "WebsiteName",
+      "value": "Soroush",
+      "reason": "name",
+      "id": "query-006",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "Splus",
+      "field": "WebsiteName",
+      "value": "Splus",
+      "reason": "name",
+      "id": "query-007",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "Wisgoon",
+      "field": "WebsiteName",
+      "value": "Wisgoon",
+      "reason": "name",
+      "id": "query-008",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "iGap",
+      "field": "WebsiteName",
+      "value": "iGap",
+      "reason": "name",
+      "id": "query-009",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "آي گپ",
+      "field": "WebsiteName",
+      "value": "آي گپ",
+      "reason": "name",
+      "id": "query-010",
+      "status": "complete",
+      "row_count": 22,
+      "unique_rows_added": 22,
+      "matched_names": [
+        "آی گپ"
+      ]
+    },
+    {
+      "name": "آي گپ",
+      "field": "IP",
+      "value": "89.45.51.",
+      "reason": "reference IP seed",
+      "id": "query-011",
+      "status": "complete",
+      "row_count": 22,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "آی گپ"
+      ]
+    },
+    {
+      "name": "آی گپ",
+      "field": "WebsiteName",
+      "value": "آی گپ",
+      "reason": "name",
+      "id": "query-012",
+      "status": "complete",
+      "row_count": 22,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "آی گپ"
+      ]
+    },
+    {
+      "name": "آیوا",
+      "field": "WebsiteName",
+      "value": "آیوا",
+      "reason": "name",
+      "id": "query-013",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "آیگپ",
+      "field": "WebsiteName",
+      "value": "آیگپ",
+      "reason": "name",
+      "id": "query-014",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "آی‌گپ",
+      "field": "WebsiteName",
+      "value": "آی‌گپ",
+      "reason": "name",
+      "id": "query-015",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "اسکای روم",
+      "field": "WebsiteName",
+      "value": "اسکای روم",
+      "reason": "name",
+      "id": "query-016",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 1,
+      "matched_names": [
+        "اسکای روم"
+      ]
+    },
+    {
+      "name": "اسکای روم",
+      "field": "IP",
+      "value": "77.238.109.",
+      "reason": "reference IP seed",
+      "id": "query-017",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "اسکای روم"
+      ]
+    },
+    {
+      "name": "ایتا",
+      "field": "WebsiteName",
+      "value": "ایتا",
+      "reason": "name",
+      "id": "query-018",
+      "status": "complete",
+      "row_count": 2,
+      "unique_rows_added": 2,
+      "matched_names": [
+        "ایتا"
+      ]
+    },
+    {
+      "name": "ایتا",
+      "field": "IP",
+      "value": "185.142.158.",
+      "reason": "reference IP seed",
+      "id": "query-019",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "ایتا",
+      "field": "IP",
+      "value": "2.189.58.",
+      "reason": "reference IP seed",
+      "id": "query-020",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "ایتا"
+      ]
+    },
+    {
+      "name": "ایتا",
+      "field": "IP",
+      "value": "185.208.180.",
+      "reason": "reference IP seed",
+      "id": "query-021",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "بالونت",
+      "field": "WebsiteName",
+      "value": "بالونت",
+      "reason": "name",
+      "id": "query-022",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "بالونت",
+      "field": "IP",
+      "value": "45.129.38.",
+      "reason": "official-domain DNS seed",
+      "id": "query-023",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "بله",
+      "field": "WebsiteName",
+      "value": "بله",
+      "reason": "name",
+      "id": "query-024",
+      "status": "complete",
+      "row_count": 7,
+      "unique_rows_added": 7,
+      "matched_names": [
+        "بله"
+      ]
+    },
+    {
+      "name": "بله",
+      "field": "IP",
+      "value": "2.189.68.",
+      "reason": "reference IP seed",
+      "id": "query-025",
+      "status": "complete",
+      "row_count": 4,
+      "unique_rows_added": 3,
+      "matched_names": [
+        "بله",
+        "ویراستی"
+      ]
+    },
+    {
+      "name": "بیس فون",
+      "field": "WebsiteName",
+      "value": "بیس فون",
+      "reason": "name",
+      "id": "query-026",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "بیسفون",
+      "field": "WebsiteName",
+      "value": "بیسفون",
+      "reason": "name",
+      "id": "query-027",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "بیسفون پلاس",
+      "field": "WebsiteName",
+      "value": "بیسفون پلاس",
+      "reason": "name",
+      "id": "query-028",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "روبيکا",
+      "field": "WebsiteName",
+      "value": "روبيکا",
+      "reason": "name",
+      "id": "query-029",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "روبيکا",
+      "field": "IP",
+      "value": "5.106.8.",
+      "reason": "official-domain DNS seed",
+      "id": "query-030",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "روبيکا",
+      "field": "IP",
+      "value": "5.106.6.",
+      "reason": "official-domain DNS seed",
+      "id": "query-031",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "روبيکا",
+      "field": "IP",
+      "value": "5.106.10.",
+      "reason": "official-domain DNS seed",
+      "id": "query-032",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "روبیکا",
+      "field": "WebsiteName",
+      "value": "روبیکا",
+      "reason": "name",
+      "id": "query-033",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "رینگ",
+      "field": "WebsiteName",
+      "value": "رینگ",
+      "reason": "name",
+      "id": "query-034",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "ساینا",
+      "field": "WebsiteName",
+      "value": "ساینا",
+      "reason": "name",
+      "id": "query-035",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "سروش",
+      "field": "WebsiteName",
+      "value": "سروش",
+      "reason": "name",
+      "id": "query-036",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "سروش پلاس",
+      "field": "WebsiteName",
+      "value": "سروش پلاس",
+      "reason": "name",
+      "id": "query-037",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "سروش پلاس",
+      "field": "IP",
+      "value": "185.60.138.",
+      "reason": "reference IP seed",
+      "id": "query-038",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "سروش پلاس",
+      "field": "IP",
+      "value": "185.60.137.",
+      "reason": "reference IP seed",
+      "id": "query-039",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "سروش پلاس",
+      "field": "IP",
+      "value": "185.60.136.",
+      "reason": "reference IP seed",
+      "id": "query-040",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "سروش+",
+      "field": "WebsiteName",
+      "value": "سروش+",
+      "reason": "name",
+      "id": "query-041",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "سروش‌پلاس",
+      "field": "WebsiteName",
+      "value": "سروش‌پلاس",
+      "reason": "name",
+      "id": "query-042",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "سلام",
+      "field": "WebsiteName",
+      "value": "سلام",
+      "reason": "name",
+      "id": "query-043",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "شاد",
+      "field": "WebsiteName",
+      "value": "شاد",
+      "reason": "name",
+      "id": "query-044",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "فانوس",
+      "field": "WebsiteName",
+      "value": "فانوس",
+      "reason": "name",
+      "id": "query-045",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "قرار",
+      "field": "WebsiteName",
+      "value": "قرار",
+      "reason": "name",
+      "id": "query-046",
+      "status": "complete",
+      "row_count": 32,
+      "unique_rows_added": 32,
+      "matched_names": [
+        "قرار"
+      ]
+    },
+    {
+      "name": "قرار",
+      "field": "IP",
+      "value": "87.247.188.",
+      "reason": "reference IP seed",
+      "id": "query-047",
+      "status": "complete",
+      "row_count": 10,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "قرار"
+      ]
+    },
+    {
+      "name": "قرار",
+      "field": "IP",
+      "value": "87.247.184.",
+      "reason": "reference IP seed",
+      "id": "query-048",
+      "status": "complete",
+      "row_count": 7,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "قرار"
+      ]
+    },
+    {
+      "name": "قرار",
+      "field": "IP",
+      "value": "87.247.186.",
+      "reason": "reference IP seed",
+      "id": "query-049",
+      "status": "complete",
+      "row_count": 8,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "قرار"
+      ]
+    },
+    {
+      "name": "قرار",
+      "field": "IP",
+      "value": "87.247.187.",
+      "reason": "reference IP seed",
+      "id": "query-050",
+      "status": "complete",
+      "row_count": 5,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "قرار"
+      ]
+    },
+    {
+      "name": "قرار",
+      "field": "IP",
+      "value": "87.247.185.",
+      "reason": "reference IP seed",
+      "id": "query-051",
+      "status": "complete",
+      "row_count": 2,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "قرار"
+      ]
+    },
+    {
+      "name": "نوا",
+      "field": "WebsiteName",
+      "value": "نوا",
+      "reason": "name",
+      "id": "query-052",
+      "status": "complete",
+      "row_count": 41,
+      "unique_rows_added": 41,
+      "matched_names": [
+        "نوا"
+      ]
+    },
+    {
+      "name": "نوا",
+      "field": "IP",
+      "value": "85.185.53.",
+      "reason": "reference IP seed",
+      "id": "query-053",
+      "status": "complete",
+      "row_count": 5,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "نوا"
+      ]
+    },
+    {
+      "name": "نوا",
+      "field": "IP",
+      "value": "85.185.44.",
+      "reason": "reference IP seed",
+      "id": "query-054",
+      "status": "complete",
+      "row_count": 18,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "نوا"
+      ]
+    },
+    {
+      "name": "نوا",
+      "field": "IP",
+      "value": "80.191.36.",
+      "reason": "reference IP seed",
+      "id": "query-055",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "نوا"
+      ]
+    },
+    {
+      "name": "نوا",
+      "field": "IP",
+      "value": "46.32.4.",
+      "reason": "reference IP seed",
+      "id": "query-056",
+      "status": "complete",
+      "row_count": 4,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "نوا"
+      ]
+    },
+    {
+      "name": "نوا",
+      "field": "IP",
+      "value": "79.174.164.",
+      "reason": "reference IP seed",
+      "id": "query-057",
+      "status": "complete",
+      "row_count": 11,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "نوا"
+      ]
+    },
+    {
+      "name": "نوا",
+      "field": "IP",
+      "value": "194.36.174.",
+      "reason": "reference IP seed",
+      "id": "query-058",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "نوا"
+      ]
+    },
+    {
+      "name": "نوا",
+      "field": "IP",
+      "value": "193.176.241.",
+      "reason": "reference IP seed",
+      "id": "query-059",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "نوا"
+      ]
+    },
+    {
+      "name": "هدهد",
+      "field": "WebsiteName",
+      "value": "هدهد",
+      "reason": "name",
+      "id": "query-060",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "هورسا",
+      "field": "WebsiteName",
+      "value": "هورسا",
+      "reason": "name",
+      "id": "query-061",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "ویرا",
+      "field": "WebsiteName",
+      "value": "ویرا",
+      "reason": "name",
+      "id": "query-062",
+      "status": "complete",
+      "row_count": 6,
+      "unique_rows_added": 3,
+      "matched_names": [
+        "ویراستی"
+      ]
+    },
+    {
+      "name": "ویراستی",
+      "field": "WebsiteName",
+      "value": "ویراستی",
+      "reason": "name",
+      "id": "query-063",
+      "status": "complete",
+      "row_count": 6,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "ویراستی"
+      ]
+    },
+    {
+      "name": "ویراستی",
+      "field": "IP",
+      "value": "195.225.232.",
+      "reason": "reference IP seed",
+      "id": "query-064",
+      "status": "complete",
+      "row_count": 2,
+      "unique_rows_added": 1,
+      "matched_names": [
+        "ویراستی",
+        "گپ"
+      ]
+    },
+    {
+      "name": "ویراستی",
+      "field": "IP",
+      "value": "77.238.120.",
+      "reason": "reference IP seed",
+      "id": "query-065",
+      "status": "complete",
+      "row_count": 2,
+      "unique_rows_added": 1,
+      "matched_names": [
+        "ویراستی",
+        "گپ"
+      ]
+    },
+    {
+      "name": "ویراستی",
+      "field": "IP",
+      "value": "185.141.215.",
+      "reason": "reference IP seed",
+      "id": "query-066",
+      "status": "complete",
+      "row_count": 2,
+      "unique_rows_added": 1,
+      "matched_names": [
+        "ویراستی",
+        "گپ"
+      ]
+    },
+    {
+      "name": "ویسگون",
+      "field": "WebsiteName",
+      "value": "ویسگون",
+      "reason": "name",
+      "id": "query-067",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "ویسگون",
+      "field": "IP",
+      "value": "5.160.196.",
+      "reason": "official-domain DNS seed",
+      "id": "query-068",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "چت زی",
+      "field": "WebsiteName",
+      "value": "چت زی",
+      "reason": "name",
+      "id": "query-069",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "چتزی",
+      "field": "WebsiteName",
+      "value": "چتزی",
+      "reason": "name",
+      "id": "query-070",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "چت‌زی",
+      "field": "WebsiteName",
+      "value": "چت‌زی",
+      "reason": "name",
+      "id": "query-071",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    },
+    {
+      "name": "کسبینو",
+      "field": "WebsiteName",
+      "value": "کسبینو",
+      "reason": "name",
+      "id": "query-072",
+      "status": "complete",
+      "row_count": 6,
+      "unique_rows_added": 6,
+      "matched_names": [
+        "کسبینو"
+      ]
+    },
+    {
+      "name": "کسبینو",
+      "field": "IP",
+      "value": "185.79.96.",
+      "reason": "reference IP seed",
+      "id": "query-073",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "کسبینو"
+      ]
+    },
+    {
+      "name": "کسبینو",
+      "field": "IP",
+      "value": "212.33.205.",
+      "reason": "reference IP seed",
+      "id": "query-074",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "کسبینو"
+      ]
+    },
+    {
+      "name": "کسبینو",
+      "field": "IP",
+      "value": "212.33.198.",
+      "reason": "reference IP seed",
+      "id": "query-075",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "کسبینو"
+      ]
+    },
+    {
+      "name": "کسبینو",
+      "field": "IP",
+      "value": "212.33.202.",
+      "reason": "reference IP seed",
+      "id": "query-076",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "کسبینو"
+      ]
+    },
+    {
+      "name": "کسبینو",
+      "field": "IP",
+      "value": "31.7.70.",
+      "reason": "reference IP seed",
+      "id": "query-077",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "کسبینو"
+      ]
+    },
+    {
+      "name": "کسبینو",
+      "field": "IP",
+      "value": "31.7.78.",
+      "reason": "reference IP seed",
+      "id": "query-078",
+      "status": "complete",
+      "row_count": 1,
+      "unique_rows_added": 0,
+      "matched_names": [
+        "کسبینو"
+      ]
+    },
+    {
+      "name": "کمان",
+      "field": "WebsiteName",
+      "value": "کمان",
+      "reason": "name",
+      "id": "query-079",
+      "status": "complete",
+      "row_count": 0,
+      "unique_rows_added": 0,
+      "matched_names": []
+    }
+  ],
+  "services": [
+    {
+      "name": "سروش پلاس",
+      "aliases": [
+        "سروش",
+        "سروش‌پلاس",
+        "سروش+",
+        "Soroush",
+        "Splus"
+      ],
+      "status": "current-source",
+      "domains": [
+        "soroushplus.com",
+        "splus.ir",
+        "web.splus.ir"
+      ],
+      "sources": [
+        "https://soroushplus.com/",
+        "https://splus.ir/"
+      ],
+      "matched_names": []
+    },
+    {
+      "name": "روبیکا",
+      "aliases": [
+        "روبيکا",
+        "Rubika"
+      ],
+      "status": "current-source",
+      "domains": [
+        "rubika.ir",
+        "web.rubika.ir",
+        "sourceup1.iranlms.ir",
+        "cdnu5.iranlms.ir"
+      ],
+      "sources": [
+        "https://rubika.ir/"
+      ],
+      "notes": "Official site links these web and asset hosts. Shared/CDN IPs are search seeds only; no infrastructure ownership is inferred.",
+      "matched_names": []
+    },
+    {
+      "name": "شاد",
+      "aliases": [
+        "Shad"
+      ],
+      "status": "unverified-current",
+      "sources": [
+        "https://shad.ir/"
+      ],
+      "notes": "Requested service; official site was inaccessible during web research.",
+      "matched_names": []
+    },
+    {
+      "name": "آی گپ",
+      "aliases": [
+        "آیگپ",
+        "آی‌گپ",
+        "آي گپ",
+        "iGap"
+      ],
+      "status": "reference",
+      "sources": [
+        "https://raw.githubusercontent.com/Chocolate4U/ito.gov.ir-Mirror/main/data/Messengers.csv"
+      ],
+      "matched_names": [
+        "آی گپ"
+      ]
+    },
+    {
+      "name": "ویراستی",
+      "aliases": [
+        "ویرا"
+      ],
+      "status": "reference",
+      "sources": [
+        "https://raw.githubusercontent.com/Chocolate4U/ito.gov.ir-Mirror/main/data/Messengers.csv"
+      ],
+      "notes": "Short substring used to discover name variants; returned names remain unchanged.",
+      "matched_names": [
+        "ویراستی"
+      ]
+    },
+    {
+      "name": "چتزی",
+      "aliases": [
+        "چت زی",
+        "چت‌زی",
+        "Chatzy"
+      ],
+      "status": "current-source",
+      "domains": [],
+      "sources": [
+        "https://cafebazaar.ir/app/ir.chatzy.messenger",
+        "https://play.google.com/store/apps/details?id=ir.chatzy.messenger"
+      ],
+      "notes": "Package identity distinguishes it from unrelated Chatzi/Chatzy services.",
+      "matched_names": []
+    },
+    {
+      "name": "بالونت",
+      "aliases": [
+        "Balonet"
+      ],
+      "status": "current-source",
+      "domains": [
+        "balonet.net",
+        "web.balonet.net"
+      ],
+      "sources": [
+        "https://balonet.net/",
+        "https://cafebazaar.ir/app/link.zamin.balonet"
+      ],
+      "notes": "Organizational/team messenger.",
+      "matched_names": []
+    },
+    {
+      "name": "ویسگون",
+      "aliases": [
+        "Wisgoon"
+      ],
+      "status": "current-source",
+      "domains": [
+        "wisgoon.com",
+        "web.wisgoon.com"
+      ],
+      "sources": [
+        "https://wisgoon.com/"
+      ],
+      "notes": "Social network with private messaging, included as a discovery candidate.",
+      "matched_names": []
+    },
+    {
+      "name": "کمان",
+      "aliases": [],
+      "status": "historical-listing",
+      "sources": [
+        "https://cafebazaar.ir/app/com.kamanapp.messenger"
+      ],
+      "notes": "Developer listing last updated in 1397; present operation unverified.",
+      "matched_names": []
+    },
+    {
+      "name": "هدهد",
+      "aliases": [],
+      "status": "historical-listing",
+      "sources": [
+        "https://certfa.com/lab/android-app/sha1/f05482e65b3fe7a70e69d2d9701c5a939312e363/",
+        "https://khoobo.com/iranian-messengers/"
+      ],
+      "notes": "SMS-based messenger; not assumed to be an internet messenger. Last listed app update 1399.",
+      "matched_names": []
+    },
+    {
+      "name": "بیسفون",
+      "aliases": [
+        "بیسفون پلاس",
+        "بیس فون",
+        "Bisphone"
+      ],
+      "status": "historical",
+      "sources": [
+        "https://ir.linkedin.com/company/bisphone",
+        "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"
+      ],
+      "notes": "Historical messenger; no current domain/IP ownership inferred.",
+      "matched_names": []
+    },
+    {
+      "name": "ساینا",
+      "aliases": [],
+      "status": "historical",
+      "sources": [
+        "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"
+      ],
+      "notes": "Historical reporting includes an interview with the Saina operator.",
+      "matched_names": []
+    },
+    {
+      "name": "فانوس",
+      "aliases": [],
+      "status": "historical",
+      "sources": [
+        "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"
+      ],
+      "matched_names": []
+    },
+    {
+      "name": "سلام",
+      "aliases": [],
+      "status": "historical",
+      "sources": [
+        "https://www.tasnimnews.ir/fa/news/1395/04/21/1126620"
+      ],
+      "notes": "Historical Iranian messenger; not associated with unrelated current Salam domains.",
+      "matched_names": []
+    },
+    {
+      "name": "هورسا",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": [
+        "https://hoorsa.com.atlaq.com/",
+        "https://t.me/s/borazjansalam/79262"
+      ],
+      "notes": "Third-party discovery evidence only; official site inaccessible, current operation unverified.",
+      "matched_names": []
+    },
+    {
+      "name": "رینگ",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": [
+        "https://khoobo.com/iranian-messengers/"
+      ],
+      "matched_names": []
+    },
+    {
+      "name": "آیوا",
+      "aliases": [],
+      "status": "unverified-current",
+      "sources": [
+        "https://khoobo.com/iranian-messengers/"
+      ],
+      "matched_names": []
+    }
+  ],
+  "row_count": 120,
+  "found_names": [
+    "آی گپ",
+    "اسکای روم",
+    "ایتا",
+    "بله",
+    "قرار",
+    "نوا",
+    "ویراستی",
+    "کسبینو",
+    "گپ"
+  ],
+  "names_without_records": [
+    "Balonet",
+    "Bisphone",
+    "Chatzy",
+    "Rubika",
+    "Shad",
+    "Soroush",
+    "Splus",
+    "Wisgoon",
+    "iGap",
+    "آیوا",
+    "بالونت",
+    "بیس فون",
+    "بیسفون",
+    "بیسفون پلاس",
+    "روبيکا",
+    "روبیکا",
+    "رینگ",
+    "ساینا",
+    "سروش",
+    "سروش پلاس",
+    "سروش+",
+    "سروش‌پلاس",
+    "سلام",
+    "شاد",
+    "فانوس",
+    "هدهد",
+    "هورسا",
+    "ویرا",
+    "ویسگون",
+    "چت زی",
+    "چتزی",
+    "چت‌زی",
+    "کمان"
+  ],
+  "finished_at": "2026-12-06T15:57:45.791599+00:00"
+}

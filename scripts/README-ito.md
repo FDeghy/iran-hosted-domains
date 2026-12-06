@@ -24,6 +24,42 @@ rate-limit backoff is preserved and can be interrupted when the export stops.
 Use `--workers 1` for sequential loading. Manual CAPTCHA entry automatically runs
 sequentially in the calling thread, with a fresh session for each page.
 
+## Messenger IP export
+
+```powershell
+python -X utf8 scripts/scrape_ito_messengers.py --workers 8
+```
+
+This saves `ito-messengers.csv` beside the repository's `ito-websites.csv` and
+records its query plan and results in `ito-messengers.queries.json`. Names come
+from the requested Iranian messengers and the current
+[reference CSV](https://github.com/Chocolate4U/ito.gov.ir-Mirror/blob/main/data/Messengers.csv),
+plus the sourced names and spellings in `ito-messenger-catalog.json`. The catalog
+includes public messengers, team messengers and social networks with messaging;
+historical and uncertain candidates are labelled separately. Each entry retains
+the discovery URLs. Availability of a source does not prove a working account.
+The reference's preamble is skipped before parsing the actual Persian header.
+
+The live endpoint accepts three-character names but rejects two-character `گپ`.
+Reference IP prefixes provide search seeds for all names, including short names.
+Verified current official domains also supply fresh DNS IPv4 /24 substring seeds.
+DNS observations (addresses, time, sources, lookup failures) are recorded in the
+JSON report; historical and uncertain domains are not resolved. A DNS address,
+including a shared hosting/CDN address, is only a way to search ITO, not evidence
+that the address belongs exclusively to a messenger. Only live ITO rows
+are exported; old reference rows are never copied into the fresh CSV. Duplicate
+name/IP/network records are merged, retaining the newest returned dates. Shared
+IP networks belonging to different services remain separate.
+
+Queries run one at a time; each can use up to eight independent page sessions.
+Every query has its own temporary images and failure-diagnostic directory. The
+CSV is replaced atomically only after all queries finish, so a failed run keeps
+the previous export. The JSON report records completed, empty and failed queries,
+returned service names, alias-aware catalog service matches, and requested names
+without records. An empty tariff-list result does not prove that the service is
+inactive or has no operational IP addresses. This is coverage of
+the specified names and IP seeds, not a guarantee of an exhaustive registry.
+
 Tesseract and its English language data must be installed. The scraper reuses
 three independent native Tesseract engines when a compatible shared library is
 available. Each engine has a recognition deadline and clears image/adaptive state

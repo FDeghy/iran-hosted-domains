@@ -4,5 +4,6 @@ venv
 download
 .git-credentials
 __pycache__
+*.captchas/
 *.resume.sqlite3*
 .enamad-*.tmp

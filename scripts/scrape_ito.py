@@ -39,7 +39,20 @@ MAX_CAPTCHA_ATTEMPTS = 5
 MAX_RATE_LIMIT_RETRIES = 3
 _OCR_POOL = ThreadPoolExecutor(max_workers=3, thread_name_prefix="ito-ocr")
 _LOG_LOCK = Lock()
-_REQUIRED_FIELDS = frozenset(FIELDS)
+
+
+@dataclass(frozen=True)
+class SearchSource:
+    url: str
+    name_field: str
+    ip_field: str
+    fields: tuple[str, ...]
+
+
+WEBSITE_SOURCE = SearchSource(SEARCH_URL, "WebsiteURL", "IPSubnet", FIELDS)
+MESSENGER_SOURCE = SearchSource(
+    "https://eservices.ito.gov.ir/Page/IPListMessenger", "WebsiteName", "IP",
+    ("WebsiteName", "IP", "IPNetwork", "ApproveDate", "LastTaskDate"))
 
 
 def log(message):
@@ -420,27 +433,30 @@ class _SearchForm:
     endpoint: str
     token: str
     captcha_url: str
+    source: SearchSource = WEBSITE_SOURCE
 
 
-def _open_search(session, page=1, stop_event=None):
+def _open_search(session, page=1, stop_event=None, source=WEBSITE_SOURCE):
     log(f"Opening ITO search form for page {page}...")
-    response = request_with_rate_limit(session.get, SEARCH_URL, timeout=TIMEOUT,
+    response = request_with_rate_limit(session.get, source.url, timeout=TIMEOUT,
                                        stop_event=stop_event)
     html = BeautifulSoup(response.content, "html.parser", parse_only=SoupStrainer("form"))
     form = html.select_one("form:has(#searchBox)")
-    token = form.select_one('input[name="__RequestVerificationToken"]') if form else None
+    token = (form.select_one('#searchBox input[name="__RequestVerificationToken"]')
+             or form.select_one('input[name="__RequestVerificationToken"]')) if form else None
     image = form.select_one("#imgcpatcha") if form else None
     if not (form and form.get("action") and token and token.get("value")
             and image and image.get("src")):
         raise ValueError("ITO search form is missing expected fields.")
     return _SearchForm(response.url, urljoin(response.url, form["action"]),
-                       token["value"], urljoin(response.url, image["src"]))
+                       token["value"], urljoin(response.url, image["src"]), source)
 
 
 def _fetch_page(session, form, website, subnet, challenge_path, page, page_size,
                 manual_captcha=False, rejected_captcha_dir=None, expected_total=None,
                 stop_event=None, captcha_url=None):
     captcha_url = captcha_url or form.captcha_url
+    required_fields = frozenset(form.source.fields)
     failures = 0
     while True:
         _check_cancelled(stop_event)
@@ -467,7 +483,7 @@ def _fetch_page(session, form, website, subnet, challenge_path, page, page_size,
             session.post, form.endpoint,
             data={
                 "__RequestVerificationToken": form.token,
-                "WebsiteURL": website, "IPSubnet": subnet, "CaptchaCode": code,
+                form.source.name_field: website, form.source.ip_field: subnet, "CaptchaCode": code,
                 "Sort": "ApproveDate", "SortDir": "DESC",
                 "Page": page, "PageSize": page_size,
             },
@@ -490,7 +506,7 @@ def _fetch_page(session, form, website, subnet, challenge_path, page, page_size,
         if total < 0 or (expected_total is not None and total != expected_total):
             raise ValueError(f"ITO returned an invalid or changed total on page {page}.")
         if (not isinstance(rows, list)
-                or any(not isinstance(row, dict) or not _REQUIRED_FIELDS <= row.keys()
+                or any(not isinstance(row, dict) or not required_fields <= row.keys()
                        for row in rows)):
             raise ValueError(f"ITO returned invalid rows on page {page}.")
         if len(rows) != min(page_size, max(0, total - (page - 1) * page_size)):
@@ -529,7 +545,7 @@ def scrape(session, website, subnet, challenge_path, page_size=100,
 
 
 def scrape_pages(website, subnet, directory, page_size=100, workers=8,
-                  manual_captcha=False, rejected_captcha_dir=None):
+                  manual_captcha=False, rejected_captcha_dir=None, *, source=WEBSITE_SOURCE):
     """Load pages with fresh sessions and emit only a contiguous page prefix."""
     if workers < 1 or page_size < 1:
         raise ValueError("Workers and page size must be positive.")
@@ -544,7 +560,7 @@ def scrape_pages(website, subnet, directory, page_size=100, workers=8,
         _check_cancelled(stopped)
         # Session, token, cookie jar and image path belong to this page only.
         with requests.Session() as session:
-            form = _open_search(session, page, stopped)
+            form = _open_search(session, page, stopped, source)
             challenge_path = directory / f"captcha-page-{page:04d}.jpg"
             return _fetch_page(
                 session, form, website, subnet, challenge_path, page, page_size,
