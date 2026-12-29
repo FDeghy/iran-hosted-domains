@@ -3,14 +3,20 @@
 [Iran Split Tunneling](https://github.com/MahdiGraph/iran-split-tunneling)
 by Iran Split Tunneling contributors is licensed under
 [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
-See the [dataset license](https://github.com/MahdiGraph/iran-split-tunneling/blob/0042d785d2e93c1ed31db75c87a8bdd8da9809b2/data/LICENSE)
-and [original entries](https://github.com/MahdiGraph/iran-split-tunneling/blob/0042d785d2e93c1ed31db75c87a8bdd8da9809b2/data/entries.json).
+See the [dataset license](https://github.com/MahdiGraph/iran-split-tunneling/blob/HEAD/data/LICENSE)
+and [original entries](https://github.com/MahdiGraph/iran-split-tunneling/blob/HEAD/data/entries.json).
 
 Iran Hosted Domains selects and normalizes exact hostnames, combines matching
 exact and wildcard rules into suffix rules, applies exclusions, removes
 duplicates and merges the results with other lists for export. IP ranges and
 standalone wildcards are omitted. The repository's MIT license does not
 replace the license on the contributed data.
+
+## Automatically updated exact hostnames
+
+We extract bank website hosts from [IranianBanks](https://github.com/mehrnet/IranianBanks)
+and .ir domains of Iranian universities from [Hipo](https://github.com/Hipo/university-domains-list).
+Both use the MIT license reproduced below. Release notices identify the revisions used.
 
 ## Additional exact hostnames
 
@@ -23,7 +29,7 @@ The manual exact rules reflect public DNS answers from Google and Cloudflare
 in Iranian [IPdeny](https://www.ipdeny.com/ipblocks/) ranges at review time.
 These addresses may belong to a CDN and can change.
 
-## [Upstream MIT notices](https://github.com/MahdiGraph/iran-split-tunneling/blob/0042d785d2e93c1ed31db75c87a8bdd8da9809b2/data/SOURCES.md)
+## [Upstream MIT notices](https://github.com/MahdiGraph/iran-split-tunneling/blob/HEAD/data/SOURCES.md)
 
 The following copyright notices apply to material adapted from the respective upstream sources.
 

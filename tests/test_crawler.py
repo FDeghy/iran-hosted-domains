@@ -63,8 +63,58 @@ class CrawlerTests(unittest.TestCase):
             {"type": "ipv4_cidr", "match": "cidr", "value": "192.0.2.0/24"},
             {"type": "domain", "match": "exact", "value": "invalid.com/path"},
         ]
-        with patch.object(get_domians, "fetch", return_value=json.dumps({"entries": entries})):
-            self.assertEqual(get_domians.mahdigraph(), ({"bank-melli.ir"}, {"pay.example.com"}))
+        data = json.dumps({"schema_version": 1, "entries": entries})
+        self.assertEqual(get_domians.parse_mahdigraph(data), ({"bank-melli.ir"}, {"pay.example.com"}))
+
+    def test_latest_rules_refresh_data_and_credits_together(self):
+        root = Path(__file__).resolve().parents[1]
+        license_text = (root / "LICENSE").read_text(encoding="utf-8")
+        dataset_license = (root / "src/data/mahdigraph-license.txt").read_text(encoding="utf-8")
+
+        def snapshot(repo, files):
+            output = io.BytesIO()
+            with zipfile.ZipFile(output, "w") as archive:
+                archive.comment = revision.encode()
+                for path, content in files.items():
+                    archive.writestr(f"{repo.split('/')[1]}-HEAD/{path}", content)
+            return output.getvalue()
+
+        for label in ("a", "b"):
+            revision = label * 40
+            archives = {
+                main.consts.mahdigraph_repo: {
+                    "data/LICENSE": dataset_license,
+                    "data/SOURCES.md": "### Upstream MIT notices\nNew credit\n" + license_text,
+                    "data/entries.json": json.dumps({"schema_version": 1, "entries": [
+                        {"type": "domain", "match": "exact", "value": f"{label}.ir"}
+                    ]}),
+                },
+                main.consts.banks_repo: {
+                    "LICENSE": license_text,
+                    "data/banks.json": '[{"website":"https://pay.bank.example/path"}]',
+                },
+                main.consts.universities_repo: {
+                    "LICENSE.txt": license_text,
+                    "world_universities_and_domains.json": json.dumps([
+                        {"alpha_two_code": "IR", "domains": ["school.ac.ir", "school.org"]},
+                        {"alpha_two_code": "US", "domains": ["other.ir"]},
+                    ]),
+                },
+            }
+            urls = {f"https://codeload.github.com/{repo}/zip/HEAD": snapshot(repo, files)
+                    for repo, files in archives.items()}
+            with patch.object(get_domians, "fetch", side_effect=urls.__getitem__):
+                suffix, exact, notice = get_domians.latest_domain_rules()
+            self.assertEqual(suffix, set())
+            self.assertEqual(exact, {f"{label}.ir", "pay.bank.example", "school.ac.ir"})
+            self.assertIn("New credit", notice)
+            for repo in archives:
+                self.assertIn(f"{repo}/blob/{revision}/", notice)
+
+    def test_changed_dataset_license_stops_publication(self):
+        with patch.object(get_domians, "github_snapshot", return_value=("a" * 40, {"data/LICENSE": "changed"})):
+            with self.assertRaisesRegex(ValueError, "license"):
+                get_domians.latest_domain_rules()
 
     def test_main_exports_exact_rules_without_widening_them(self):
         rules = get_domians.V2FlyDomains(
@@ -76,8 +126,8 @@ class CrawlerTests(unittest.TestCase):
             patch.multiple(
                 get_domians,
                 v2fly=Mock(return_value=rules),
-                mahdigraph=Mock(return_value=(
-                    {"bank-melli.ir", "example.net"}, {"pay.example.ir", "example.com"}
+                latest_domain_rules=Mock(return_value=(
+                    {"bank-melli.ir", "example.net"}, {"pay.example.ir", "example.com"}, "release credits"
                 )),
                 ads=Mock(return_value=[]),
                 ito_websites=Mock(return_value=["only.example.com", "example.net"]),
@@ -87,14 +137,13 @@ class CrawlerTests(unittest.TestCase):
             ),
             patch.dict(main.custom_domains, {"direct": [], "direct_exact": ["api.example.net", "example.net"]}),
             patch("main.Path.mkdir"),
-            patch("main.shutil.copyfile") as copy,
             patch("utils.save_to_file") as save,
         ):
             main.main()
 
         files = dict(call.args for call in save.call_args_list)
         paths = main.consts
-        copy.assert_called_once_with(Path(main.__file__).resolve().parents[1] / "NOTICE.md", "output/NOTICE.md")
+        self.assertEqual(files["output/NOTICE.md"], "release credits")
         self.assertEqual(files[paths.ir_domains_path], "bank-melli.ir\nfull:ir-host.ir\nfull:pay.example.ir")
         self.assertEqual(
             files[paths.other_domains_path], "suffix.example.com\nfull:api.example.net\nfull:only.example.com"

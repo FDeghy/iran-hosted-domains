@@ -2,6 +2,8 @@ import csv
 import io
 import json
 import logging
+import re
+import textwrap
 import zipfile
 from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
@@ -62,10 +64,24 @@ def iwmf() -> set[str]:
     return csv_domains(consts.iwmf_url, 1)
 
 
-def mahdigraph() -> tuple[set[str], set[str]]:
-    entries = json.loads(fetch(consts.mahdigraph_url))["entries"]
+def github_snapshot(repo: str, *paths: str) -> tuple[str, dict[str, str]]:
+    # GitHub records the resolved commit in the archive comment.
+    data = fetch(f"https://codeload.github.com/{repo}/zip/HEAD")
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        revision = archive.comment.decode("ascii")
+        if not re.fullmatch(r"[0-9a-f]{40}", revision):
+            raise ValueError(f"{repo}: missing Git revision")
+        root = repo.split("/")[1] + "-HEAD/"
+        files = {path: archive.read(root + path).decode("utf-8-sig") for path in paths}
+    return revision, files
+
+
+def parse_mahdigraph(data: str) -> tuple[set[str], set[str]]:
+    dataset = json.loads(data)
+    if dataset["schema_version"] != 1:
+        raise ValueError("Unsupported MahdiGraph schema")
     exact, wildcards = set(), set()
-    for entry in entries:
+    for entry in dataset["entries"]:
         rule = entry["type"], entry["match"]
         value = entry["value"]
         if rule == ("domain", "exact"):
@@ -79,8 +95,53 @@ def mahdigraph() -> tuple[set[str], set[str]]:
         if hostname and hostname == value.lower().rstrip("."):
             target.add(hostname)
 
+    if not exact:
+        raise ValueError("Empty MahdiGraph domain list")
     # A suffix rule also matches the base, so require both permissions.
     return exact & wildcards, exact - wildcards
+
+
+def latest_domain_rules() -> tuple[set[str], set[str], str]:
+    root = Path(__file__).resolve().parents[1]
+    notice = (root / "NOTICE.md").read_text(encoding="utf-8")
+    repo = consts.mahdigraph_repo
+    revision, files = github_snapshot(repo, "data/entries.json", "data/LICENSE", "data/SOURCES.md")
+    reviewed = (root / "src/data/mahdigraph-license.txt").read_text(encoding="utf-8")
+    if files["data/LICENSE"].split() != reviewed.split():
+        raise ValueError("Review changed MahdiGraph dataset license before publishing")
+    suffix, exact = parse_mahdigraph(files["data/entries.json"])
+    notice = notice.replace(f"{repo}/blob/HEAD/", f"{repo}/blob/{revision}/")
+    _, marker, credits = files["data/SOURCES.md"].partition("### Upstream MIT notices")
+    if not marker or "Permission is hereby granted" not in credits:
+        raise ValueError("Missing MahdiGraph upstream notices")
+    if credits.strip() not in notice:
+        notice += "\n## Current upstream notices\n\n" + textwrap.indent(credits.strip(), "    ") + "\n"
+
+    terms = (root / "LICENSE").read_text(encoding="utf-8").split("Permission is hereby granted")[1]
+    for repo, path, license_path in (
+        (consts.banks_repo, "data/banks.json", "LICENSE"),
+        (consts.universities_repo, "world_universities_and_domains.json", "LICENSE.txt"),
+    ):
+        revision, files = github_snapshot(repo, path, license_path)
+        header, marker, body = files[license_path].partition("Permission is hereby granted")
+        if not marker or body.split() != terms.split() or "Copyright" not in header:
+            raise ValueError(f"Review changed license for {repo}")
+        rows = json.loads(files[path])
+        if repo == consts.banks_repo:
+            hosts = {domain_hostname(row["website"]) for row in rows if row.get("website")}
+        else:
+            hosts = {
+                host for row in rows if row["alpha_two_code"] == "IR"
+                for value in row["domains"]
+                if (host := domain_hostname(value)).endswith(".ir")
+            }
+        hosts.discard("")
+        if not hosts:
+            raise ValueError(f"Empty domain list for {repo}")
+        exact.update(hosts)
+        notice += f"\n[{repo}](https://github.com/{repo}/blob/{revision}/{path}) (MIT)\n\n"
+        notice += textwrap.indent(header.strip(), "    ") + "\n"
+    return suffix, exact - suffix, notice
 
 
 def adsl_tci() -> list[str]:

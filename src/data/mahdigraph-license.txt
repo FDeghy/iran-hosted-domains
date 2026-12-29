@@ -1,0 +1,14 @@
+Dataset license: Creative Commons Attribution 4.0 International (CC BY 4.0)
+SPDX-License-Identifier: CC-BY-4.0
+
+This license applies to the curated data in data/entries.json and its generated
+exports in dist/. The license text is available at
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Credit: Iran Split Tunneling contributors
+Source: https://github.com/MahdiGraph/iran-split-tunneling
+
+When sharing the data, credit the contributors, link to the source and license,
+and indicate changes in accordance with the license terms.
+
+For material adapted from upstream lists, retain the notices in SOURCES.md.
