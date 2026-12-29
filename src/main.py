@@ -1,4 +1,5 @@
 import re
+import shutil
 from collections.abc import Iterable
 from itertools import chain
 from pathlib import Path
@@ -50,6 +51,7 @@ def write_geosite_rules(path: str, suffix_domains: list[str], exact_domains: lis
 
 def main() -> None:
     v2fly = get_domians.v2fly()
+    mg_suffix, mg_exact = get_domians.mahdigraph()
     ad_domains = get_domians.ads()
     suffix_domains = collect_and_clean_domains(
         get_domians.ito_websites(),
@@ -57,9 +59,11 @@ def main() -> None:
         get_domians.iwmf(),
         get_domians.adsl_tci(),
         excluded_domains=v2fly.excluded_domains,
-        suffix_domains=v2fly.suffix_domains,
+        suffix_domains=v2fly.suffix_domains | (mg_suffix - v2fly.excluded_domains),
     )
-    exact_domains = apply_custom_exclusions(v2fly.exact_domains)
+    exact_domains = apply_custom_exclusions(
+        v2fly.exact_domains | ((mg_exact | set(custom_domains["direct_exact"])) - v2fly.excluded_domains)
+    )
     exact_domains.difference_update(suffix_domains)
 
     ir_suffix_domains = [domain for domain in suffix_domains if utils.is_ir(domain)]
@@ -68,6 +72,7 @@ def main() -> None:
     other_exact_domains = sorted(exact_domains.difference(ir_exact_domains))
 
     Path("output").mkdir(exist_ok=True)
+    shutil.copyfile(Path(__file__).resolve().parents[1] / "NOTICE.md", "output/NOTICE.md")
     utils.save_to_file(consts.ad_domains_path, "\n".join(ad_domains))
     write_geosite_rules(consts.ir_domains_path, ir_suffix_domains, ir_exact_domains)
     write_geosite_rules(consts.other_domains_path, other_suffix_domains, other_exact_domains)

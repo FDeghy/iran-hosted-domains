@@ -77,6 +77,7 @@ jobs:
           mv iran-geosite.db ../output/iran-geosite.db
 
           cd rule-set
+          cp ../../output/NOTICE.md .
           for file in *; do
             sha256sum $file > $file.sha256
           done
@@ -94,7 +95,10 @@ jobs:
         with:
           artifacts: "sing-geosite/rule-set/*.*"
           repo: sing-geosite
-          body: "${{ env.TOTAL_DOMAINS }} Domains"
+          body: |
+            ${{ env.TOTAL_DOMAINS }} Domains
+
+            Includes filtered and merged domain rules from [Iran Split Tunneling contributors](https://github.com/MahdiGraph/iran-split-tunneling) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). See the attached NOTICE.md for upstream credits.
           token: ${{ secrets.SINGBOX_REPO_TOKEN }}
           tag: ${{ env.TAG_NAME }}
           name: ${{ env.RELEASE_NAME }}
@@ -103,7 +107,10 @@ jobs:
         uses: ncipollo/release-action@v1
         with:
           artifacts: "output/*.*"
-          body: "${{ env.TOTAL_DOMAINS }} Domains"
+          body: |
+            ${{ env.TOTAL_DOMAINS }} Domains
+
+            Includes filtered and merged domain rules from [Iran Split Tunneling contributors](https://github.com/MahdiGraph/iran-split-tunneling) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). See the attached NOTICE.md for upstream credits.
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ env.TAG_NAME }}
           name: ${{ env.RELEASE_NAME }}

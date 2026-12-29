@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 import logging
 import zipfile
 from collections.abc import Iterator
@@ -59,6 +60,27 @@ def enamad() -> set[str]:
 
 def iwmf() -> set[str]:
     return csv_domains(consts.iwmf_url, 1)
+
+
+def mahdigraph() -> tuple[set[str], set[str]]:
+    entries = json.loads(fetch(consts.mahdigraph_url))["entries"]
+    exact, wildcards = set(), set()
+    for entry in entries:
+        rule = entry["type"], entry["match"]
+        value = entry["value"]
+        if rule == ("domain", "exact"):
+            target = exact
+        elif rule == ("wildcard", "subdomains") and value.startswith("*."):
+            target = wildcards
+            value = value[2:]
+        else:
+            continue
+        hostname = domain_hostname(value)
+        if hostname and hostname == value.lower().rstrip("."):
+            target.add(hostname)
+
+    # A suffix rule also matches the base, so require both permissions.
+    return exact & wildcards, exact - wildcards
 
 
 def adsl_tci() -> list[str]:

@@ -5,6 +5,11 @@ v2fly_archive_url = "https://github.com/v2fly/domain-list-community/archive/refs
 enamad_url = "https://raw.githubusercontent.com/bootmortis/enamad-mirror/main/out/domains.csv"
 # https://directory.iwmf.ir
 iwmf_url = "https://raw.githubusercontent.com/Chocolate4U/iwmf.ir-Mirror/main/data/iwmf.csv"
+# Review data/LICENSE and data/SOURCES.md when updating this revision.
+mahdigraph_url = (
+    "https://raw.githubusercontent.com/MahdiGraph/iran-split-tunneling/"
+    "0042d785d2e93c1ed31db75c87a8bdd8da9809b2/data/entries.json"
+)
 
 # input files
 ito_websites_path = Path(__file__).resolve().parents[1] / "ito-websites.csv"

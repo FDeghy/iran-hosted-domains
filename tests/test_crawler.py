@@ -54,6 +54,18 @@ class CrawlerTests(unittest.TestCase):
             fetch.assert_called_once_with(
                 "https://raw.githubusercontent.com/bootmortis/enamad-mirror/main/out/domains.csv")
 
+    def test_mahdigraph_only_combines_paired_wildcards(self):
+        entries = [
+            {"type": "wildcard", "match": "subdomains", "value": "*.bank-melli.ir"},
+            {"type": "domain", "match": "exact", "value": "Bank-Melli.ir"},
+            {"type": "domain", "match": "exact", "value": "pay.example.com"},
+            {"type": "wildcard", "match": "subdomains", "value": "*.example.com"},
+            {"type": "ipv4_cidr", "match": "cidr", "value": "192.0.2.0/24"},
+            {"type": "domain", "match": "exact", "value": "invalid.com/path"},
+        ]
+        with patch.object(get_domians, "fetch", return_value=json.dumps({"entries": entries})):
+            self.assertEqual(get_domians.mahdigraph(), ({"bank-melli.ir"}, {"pay.example.com"}))
+
     def test_main_exports_exact_rules_without_widening_them(self):
         rules = get_domians.V2FlyDomains(
             {"suffix.example.com"},
@@ -64,30 +76,37 @@ class CrawlerTests(unittest.TestCase):
             patch.multiple(
                 get_domians,
                 v2fly=Mock(return_value=rules),
+                mahdigraph=Mock(return_value=(
+                    {"bank-melli.ir", "example.net"}, {"pay.example.ir", "example.com"}
+                )),
                 ads=Mock(return_value=[]),
                 ito_websites=Mock(return_value=["only.example.com", "example.net"]),
                 enamad=Mock(return_value=[]),
                 iwmf=Mock(return_value=[]),
                 adsl_tci=Mock(return_value=[]),
             ),
-            patch.dict(main.custom_domains, {"direct": []}),
+            patch.dict(main.custom_domains, {"direct": [], "direct_exact": ["api.example.net", "example.net"]}),
             patch("main.Path.mkdir"),
+            patch("main.shutil.copyfile") as copy,
             patch("utils.save_to_file") as save,
         ):
             main.main()
 
         files = dict(call.args for call in save.call_args_list)
         paths = main.consts
-        self.assertEqual(files[paths.ir_domains_path], "full:ir-host.ir")
+        copy.assert_called_once_with(Path(main.__file__).resolve().parents[1] / "NOTICE.md", "output/NOTICE.md")
+        self.assertEqual(files[paths.ir_domains_path], "bank-melli.ir\nfull:ir-host.ir\nfull:pay.example.ir")
         self.assertEqual(
-            files[paths.other_domains_path], "suffix.example.com\nfull:only.example.com"
+            files[paths.other_domains_path], "suffix.example.com\nfull:api.example.net\nfull:only.example.com"
         )
         self.assertEqual(
             files[paths.all_domains_path].splitlines(),
-            ["ir-host.ir", "only.example.com", "suffix.example.com"],
+            ["api.example.net", "bank-melli.ir", "ir-host.ir", "only.example.com", "pay.example.ir", "suffix.example.com"],
         )
         direct = json.loads(files[paths.qv2ray_schema_path])["domains"]["direct"]
         self.assertIn("full:only.example.com", direct)
+        self.assertIn("full:api.example.net", direct)
+        self.assertNotIn("domain:example.net", direct)
         self.assertIn("domain:xn--mgba3a4f16a", direct)
         self.assertIn("only.example.com", files[paths.clash_path_text_other].splitlines())
         self.assertNotIn("+.only.example.com", files[paths.clash_path_text_other])

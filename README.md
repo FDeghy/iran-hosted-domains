@@ -60,6 +60,7 @@ Also, for each file there is a `.sha256` file that contains sha256 hash of that 
     -   [Enamad](https://www.enamad.ir/DomainListForMIMT) — the crawler reads `enamad-websites.csv` from the repository root when available, otherwise it uses the [repository mirror](https://github.com/bootmortis/enamad-mirror). The [Enamad publisher](scripts/enamad-scraper/README.md) refreshes and pushes the local file.
     -   [ADSL TCI](https://adsl.tci.ir/panel/sites)
     -   [V2fly Domain List Community](https://github.com/v2fly/domain-list-community) (MIT License)
+    -   [MahdiGraph/iran-split-tunneling](https://github.com/MahdiGraph/iran-split-tunneling) by Iran Split Tunneling contributors ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). We normalize, filter and merge exact domains and paired wildcard rules. See [NOTICE.md](NOTICE.md) for the pinned dataset and upstream credits.
     -   [Iran Web and Mobile Festival](https://directory.iwmf.ir/) - [Mirror](https://github.com/Chocolate4U/iwmf.ir-Mirror) (MIT License)
     -   [Custom List][link-custom]
 -   ADs:

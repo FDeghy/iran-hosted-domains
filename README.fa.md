@@ -59,6 +59,7 @@
   - [اینماد](https://enamad.ir/DomainListForMIMT) - [Mirror](https://github.com/bootmortis/enamad-mirror)
   - [سامانه مدیریت اینترنت مشتریان شرکت مخابرات ایران](https://adsl.tci.ir/panel/sites)
   - مخزن [V2fly Domain List Community](https://github.com/v2fly/domain-list-community) (لایسنس MIT)
+  - داده‌های [MahdiGraph/iran-split-tunneling](https://github.com/MahdiGraph/iran-split-tunneling) از Iran Split Tunneling contributors با مجوز [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). نام دامنه‌ها را یکسان‌سازی و پالایش می‌کنیم و با فهرست‌های دیگر ادغام می‌کنیم. قواعد زیردامنه فقط همراه با قاعدهٔ دامنهٔ پایه وارد می‌شوند. نسخهٔ داده و حقوق منابع بالادستی در [NOTICE.md](NOTICE.md) آمده است.
   - [جشنواره وب و موبایل ایران](https://directory.iwmf.ir/) - [Mirror](https://github.com/Chocolate4U/iwmf.ir-Mirror) (لایسنس MIT)
   - [لیست شخصی][link-custom]
 - تبلیغات:
